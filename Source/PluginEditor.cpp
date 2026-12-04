@@ -131,6 +131,7 @@ void ExclaTuneEditor::Led::paint (juce::Graphics& g)
 
 ExclaTuneEditor::ExclaTuneEditor (ExclaTuneProcessor& p) : AudioProcessorEditor (&p), proc (p)
 {
+    const float startScale = proc.uiScale; // resized() overwrites uiScale while the size limits are applied
     setLookAndFeel (&laf);
     addAndMakeVisible (canvas);
     canvas.setOpaque (true);
@@ -251,7 +252,7 @@ ExclaTuneEditor::ExclaTuneEditor (ExclaTuneProcessor& p) : AudioProcessorEditor 
     setResizable (true, true);
     getConstrainer()->setFixedAspectRatio (kW / kH);
     setResizeLimits (720, 480, 1800, 1200);
-    setSize (juce::roundToInt (kW * proc.uiScale), juce::roundToInt (kH * proc.uiScale));
+    setSize (juce::roundToInt (kW * startScale), juce::roundToInt (kH * startScale));
     startTimerHz (30);
 }
 
