@@ -10,7 +10,7 @@ on:
 env:
   BUILD_TYPE: Release
   # every plugin in this repository, separated by ";": <CMake target>|<product name>|<AU type>|<AU subtype>
-  PLUGINS: "ExclaTune|EXCLA TUNE|aumf|Xtun;ExclaEsser|EXCLA ESSER|aufx|Xess;Excla2A|EXCLA 2A|aufx|Xla2"
+  PLUGINS: "ExclaTune|EXCLA TUNE|aumf|Xtun;ExclaEsser|EXCLA ESSER|aufx|Xess;Excla2A|EXCLA 2A|aufx|Xla2;Excla76|EXCLA 76|aufx|X176"
 
 jobs:
   macos:
@@ -36,7 +36,8 @@ jobs:
           cmake --build build --config $BUILD_TYPE --parallel 4 --target \
             ExclaTune_AU ExclaTune_VST3 ExclaTune_Standalone \
             ExclaEsser_AU ExclaEsser_VST3 ExclaEsser_Standalone \
-            Excla2A_AU Excla2A_VST3 Excla2A_Standalone HostCheck
+            Excla2A_AU Excla2A_VST3 Excla2A_Standalone \
+            Excla76_AU Excla76_VST3 Excla76_Standalone HostCheck
 
       - name: Check universal binaries
         run: |
@@ -177,12 +178,12 @@ jobs:
         run: cmake -S . -B build -DEXCLA_DEV_TOOLS=ON
 
       - name: Build
-        run: cmake --build build --config Release --parallel 4 --target ExclaTune_VST3 ExclaEsser_VST3 Excla2A_VST3 HostCheck
+        run: cmake --build build --config Release --parallel 4 --target ExclaTune_VST3 ExclaEsser_VST3 Excla2A_VST3 Excla76_VST3 HostCheck
 
       - name: Host stress test
         shell: bash
         run: |
-          for p in "ExclaTune|EXCLA TUNE" "ExclaEsser|EXCLA ESSER" "Excla2A|EXCLA 2A"; do
+          for p in "ExclaTune|EXCLA TUNE" "ExclaEsser|EXCLA ESSER" "Excla2A|EXCLA 2A" "Excla76|EXCLA 76"; do
             IFS='|' read -r tgt name <<< "$p"
             echo "=== $name"
             build/HostCheck_artefacts/Release/HostCheck.exe "build/${tgt}_artefacts/Release/VST3/$name.vst3"
@@ -194,7 +195,7 @@ jobs:
         run: |
           curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
           unzip -q pluginval.zip
-          for p in "ExclaTune|EXCLA TUNE" "ExclaEsser|EXCLA ESSER" "Excla2A|EXCLA 2A"; do
+          for p in "ExclaTune|EXCLA TUNE" "ExclaEsser|EXCLA ESSER" "Excla2A|EXCLA 2A" "Excla76|EXCLA 76"; do
             IFS='|' read -r tgt name <<< "$p"
             ./pluginval.exe --strictness-level 5 --validate-in-process --output-dir pluginval-logs --validate "build/${tgt}_artefacts/Release/VST3/$name.vst3"
           done
@@ -204,7 +205,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p "dist/EXCLA AUDIO"
-          for p in "ExclaTune|EXCLA TUNE" "ExclaEsser|EXCLA ESSER" "Excla2A|EXCLA 2A"; do
+          for p in "ExclaTune|EXCLA TUNE" "ExclaEsser|EXCLA ESSER" "Excla2A|EXCLA 2A" "Excla76|EXCLA 76"; do
             IFS='|' read -r tgt name <<< "$p"
             cp -r "build/${tgt}_artefacts/Release/VST3/$name.vst3" "dist/EXCLA AUDIO/" || true
           done
