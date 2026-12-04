@@ -1,6 +1,7 @@
 # Installing EXCLA AUDIO plugins
 
-EXCLA TUNE (real-time pitch correction), EXCLA ESSER (de-esser) and EXCLA 2A (opto compressor) install together.
+EXCLA TUNE (real-time pitch correction), EXCLA ESSER (de-esser), EXCLA 2A (opto compressor) and EXCLA 76 (FET compressor)
+install together.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
 
@@ -17,6 +18,7 @@ EXCLA TUNE (real-time pitch correction), EXCLA ESSER (de-esser) and EXCLA 2A (op
 - EXCLA TUNE: on a vocal track, click an **Audio FX** slot → **Audio Units → EXCLA AUDIO → EXCLA TUNE**.
 - EXCLA ESSER: **Audio FX** slot → **Audio Units → EXCLA AUDIO → EXCLA ESSER**.
 - EXCLA 2A: **Audio FX** slot → **Audio Units → EXCLA AUDIO → EXCLA 2A**.
+- EXCLA 76: **Audio FX** slot → **Audio Units → EXCLA AUDIO → EXCLA 76**.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -28,7 +30,7 @@ EXCLA TUNE (real-time pitch correction), EXCLA ESSER (de-esser) and EXCLA 2A (op
 - **Settings → Plug-Ins**, turn on **Use VST3 Plug-In System Folders**, then **Rescan**.
 
 ## Windows
-- Copy **EXCLA TUNE.vst3**, **EXCLA ESSER.vst3** and **EXCLA 2A.vst3** into `C:\Program Files\Common Files\VST3`, then rescan plugins in your DAW.
+- Copy **EXCLA TUNE.vst3**, **EXCLA ESSER.vst3**, **EXCLA 2A.vst3** and **EXCLA 76.vst3** into `C:\Program Files\Common Files\VST3`, then rescan plugins in your DAW.
 
 ## Pro Tools
 - Not yet. Pro Tools needs the AAX format, which has to be signed through Avid and PACE.
@@ -52,3 +54,10 @@ EXCLA TUNE (real-time pitch correction), EXCLA ESSER (de-esser) and EXCLA 2A (op
 - **COMPRESS** is gentle (about 3:1); **LIMIT** catches peaks (about 100:1).
 - Lower **HI FREQ** from FLAT to make it react more to bright or sibilant parts. **MIX** blends in the dry signal.
 - Presets and the interface size are in the menu that opens when you click the EXCLA 2A header.
+
+### EXCLA 76
+- Pick a **RATIO** (4 is gentlest), then turn **INPUT** up until the VU shows the reduction you want; set **OUTPUT** to match the
+  level, or switch on **AUTO MAKEUP**. Input -30 with Output -18 is unity.
+- **ATTACK** and **RELEASE** run from 1 (slowest) to 7 (fastest). Slow attack lets the hit through; fast release adds energy.
+- **ALL** is the all-buttons-in sound for smashed drums and rooms; try it with **MIX** around 30-50% for parallel compression.
+- **BLUEY** is the dirtier early unit, **BLACKY** the cleaner later one. Presets are in the header menu.
