@@ -3,8 +3,8 @@ cmake_minimum_required(VERSION 3.22)
 # macOS: build for Apple Silicon and Intel, running on macOS 11 and later
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
-# EXCLA AUDIO plugins: EXCLA TUNE and EXCLA ESSER, sharing one brand (Shared/) and one font set
-project(EXCLA_AUDIO VERSION 1.1.0 LANGUAGES C CXX)
+# EXCLA AUDIO plugins: EXCLA TUNE, EXCLA ESSER and EXCLA 2A, sharing one brand (Shared/) and one font set
+project(EXCLA_AUDIO VERSION 1.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -130,10 +130,37 @@ target_include_directories(ExclaEsser PRIVATE Esser/Source)
 excla_configure(ExclaEsser)
 
 #==============================================================================
+# EXCLA 2A: opto compressor (LA-2A style)
+juce_add_plugin(Excla2A
+    VERSION 1.0.0
+    PRODUCT_NAME "EXCLA 2A"
+    PLUGIN_NAME "EXCLA 2A"
+    DESCRIPTION "Opto compressor"
+    COMPANY_NAME "EXCLA AUDIO"
+    COMPANY_WEBSITE "https://excla-music.myshopify.com"
+    BUNDLE_ID com.exclaaudio.excla2a
+    PLUGIN_MANUFACTURER_CODE Excl
+    PLUGIN_CODE Xla2
+    FORMATS ${EXCLA_FORMATS}
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    AU_MAIN_TYPE kAudioUnitType_Effect
+    VST3_CATEGORIES Fx Dynamics)
+juce_generate_juce_header(Excla2A)
+target_sources(Excla2A PRIVATE TwoA/Source/PluginProcessor.cpp TwoA/Source/PluginEditor.cpp)
+target_include_directories(Excla2A PRIVATE TwoA/Source)
+excla_configure(Excla2A)
+
+#==============================================================================
 # Offline engine test tools (no JUCE)
 add_executable(EngineRender tools/render.cpp)
 target_include_directories(EngineRender PRIVATE Source)
 add_executable(EsserRender tools/esser_render.cpp)
+add_executable(TwoARender tools/twoa_render.cpp)
 
 # ---- developer tools (off by default): plugin host stress test and interface snapshots
 option(EXCLA_DEV_TOOLS "Build HostCheck and the UI snapshot tools" OFF)
@@ -144,18 +171,23 @@ if(EXCLA_DEV_TOOLS)
     target_compile_definitions(HostCheck PRIVATE JUCE_PLUGINHOST_VST3=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     target_link_libraries(HostCheck PRIVATE juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags)
 
-    foreach(p Tune Esser)
+    foreach(p Tune Esser TwoA)
         juce_add_console_app(UISnapshot${p} PRODUCT_NAME "UISnapshot${p}")
         juce_generate_juce_header(UISnapshot${p})
         if(p STREQUAL "Tune")
             set(src Source)
             set(pname "EXCLA TUNE")
             set(pver 1.1.0)
-        else()
+        elseif(p STREQUAL "Esser")
             set(src Esser/Source)
             set(pname "EXCLA ESSER")
             set(pver 1.0.0)
             target_compile_definitions(UISnapshot${p} PRIVATE EXCLA_SNAPSHOT_ESSER=1)
+        else()
+            set(src TwoA/Source)
+            set(pname "EXCLA 2A")
+            set(pver 1.0.0)
+            target_compile_definitions(UISnapshot${p} PRIVATE EXCLA_SNAPSHOT_2A=1)
         endif()
         target_sources(UISnapshot${p} PRIVATE tools/UISnapshot.cpp ${src}/PluginProcessor.cpp ${src}/PluginEditor.cpp)
         target_include_directories(UISnapshot${p} PRIVATE ${src} Shared)
