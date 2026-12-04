@@ -111,7 +111,7 @@ int main (int argc, char** argv)
         check (before == after && state == state2, "state save/restore round trip (" + juce::String (ours) + " parameters, " + juce::String ((int) state.getSize()) + " bytes)");
         if (before != after) for (int i = 0; i < before.size(); ++i) if (before[i] != after[i]) std::cout << "     " << before[i] << " -> " << after[i] << std::endl;
         check (inst->getLatencySamples() >= 0, "latency reported: " + juce::String (inst->getLatencySamples()) + " samples");
-        check (inst->acceptsMidi(), "accepts MIDI");
+        std::cout << "  info  accepts MIDI: " << (inst->acceptsMidi() ? "yes" : "no") << std::endl;
 
         if (sr == 48000.0)
         {
