@@ -193,7 +193,7 @@ namespace draw
 }
 
 //==============================================================================
-class LookAndFeel final : public juce::LookAndFeel_V4
+class LookAndFeel : public juce::LookAndFeel_V4
 {
 public:
     LookAndFeel()
