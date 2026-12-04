@@ -2,6 +2,7 @@
 
 - **EXCLA TUNE** (Source/): real-time vocal pitch correction.
 - **EXCLA ESSER** (Esser/Source/): de-esser modelled on the classic Waves DeEsser.
+- **EXCLA 2A** (TwoA/Source/): opto compressor modelled on the Teletronix LA-2A, as the Waves CLA-2A presents it.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -20,6 +21,20 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - Measured (tools/esser_render.cpp on a synthetic sung-vocal reel): untouched vowels change by 0.02 dB, a loud "s"
   10 dB over threshold comes down 9-10 dB with Atten at 12, quiet esses below threshold are left alone, and the gain
   changes add nothing audible below 1 kHz (-77 dB).
+
+## EXCLA 2A
+- The LA-2A's controls: **Peak Reduction** (how much it compresses; 30-50 is the usual range), **Gain** (make-up, 32.28 = unity,
+  up to about +40 dB), **Compress** (about 3:1, soft knee) or **Limit** (about 100:1), plus the CLA-2A's **HiFreq** (sidechain
+  emphasis above 1 kHz, up to +17 dB like the hardware's R37; 100 = flat), **Analog** (50/60 Hz power-supply hum and noise, or off),
+  **Mix**, **Trim**, **Auto Makeup** (Gain follows Peak Reduction) and a VU meter (gain reduction, input or output; 0 VU = -18 dBFS).
+- T4 optical cell model: about 10 ms attack; release in two stages, half in 60-120 ms and the rest over 1 to 15 seconds, longer the
+  harder and longer the cell has been working (its "memory"), so repeated loud passages keep it gently held down.
+- Tube and transformer colour: 0.13% THD at 0 VU, about 1.4% at 0 dBFS (mostly 2nd and 3rd harmonic), a little extra low-end
+  saturation from the input transformer, and soft output-stage limiting when Gain is pushed. Stereo-linked, zero latency,
+  under 1% of one CPU core at 48 kHz.
+- Measured with tools/twoa_render.cpp: 3.0:1 and 100:1 steady-state ratios, 11.5 ms attack (63%), 66-118 ms to half release.
+- Presets (click the EXCLA 2A header): Default (the CLA-2A's starting point), Vocal Leveler, Smooth Vocal, Bass Leveler,
+  Acoustic Guitar, Drum Bus Glue, Parallel Vocal, Peak Limiter, De-Ess Assist.
 
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
@@ -62,7 +77,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -74,8 +89,8 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp) and `EsserRender` (tools/esser_render.cpp): run each engine over raw audio with any settings.
-- `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` (render each interface to PNG).
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp) and `TwoARender` (tools/twoa_render.cpp): run each engine over raw audio with any settings.
+- `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` (render each interface to PNG).
 
 ## Licences
 - JUCE 9 under the JUCE licence (Starter tier is free below US$20k annual revenue; check the current EULA before selling).
