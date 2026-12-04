@@ -505,7 +505,8 @@ public:
         ed->setFont (Fonts::inter (17.0f, 700));
         ed->setText (juce::String (value, 2), false);
         ed->selectAll();
-        auto finish = [this, ed] (bool apply)
+        const juce::Component::SafePointer<HzStepper> safeThis (this);
+        auto finish = [this, ed, safeThis] (bool apply)
         {
             if (apply && ed->getText().containsAnyOf ("0123456789"))
             {
@@ -513,7 +514,7 @@ public:
                 if (onChange) onChange (juce::jlimit (415.3f, 466.16f, ed->getText().getFloatValue()));
                 if (onGestureEnd) onGestureEnd();
             }
-            juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<HzStepper> (this)] { if (safe != nullptr) safe->textEditor.reset(); });
+            juce::MessageManager::callAsync ([safeThis] { if (auto* self = safeThis.getComponent()) self->textEditor.reset(); });
         };
         ed->onReturnKey = [finish] { finish (true); };
         ed->onFocusLost = [finish] { finish (true); };
