@@ -39,23 +39,11 @@ void TuneCanvas::paintStatic (juce::Graphics& g)
     g.fillRect (0.0f, 0.0f, kW, 88.0f);
     g.setColour (juce::Colour (0xffc9ced4)); g.fillRect (0.0f, 87.0f, kW, 1.0f);
 
-    g.setColour (col::limeLo);
-    const juce::PathStrokeType slash (5.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
-    juce::Path s1, s2; s1.startNewSubPath (40, 33); s1.lineTo (32, 55); s2.startNewSubPath (52, 33); s2.lineTo (44, 55);
-    g.strokePath (s1, slash); g.strokePath (s2, slash);
-    text (g, "EXCLA AUDIO", { 68, 33, 240, 24 }, Fonts::mont (15.0f, 500, 0.28f), col::ink, juce::Justification::centredLeft);
-
-    const auto fBold = Fonts::mont (44.0f, 800), fReg = Fonts::mont (44.0f, 400);
-    const float w1 = juce::GlyphArrangement::getStringWidth (fBold, "EXCLA"), w2 = juce::GlyphArrangement::getStringWidth (fReg, " TUNE");
-    const float tx = 600.0f - (w1 + w2) * 0.5f;
-    text (g, "EXCLA", { tx, 8, w1 + 4, 54 }, fBold, col::ink, juce::Justification::centredLeft);
-    text (g, " TUNE", { tx + w1, 8, w2 + 4, 54 }, fReg, col::ink, juce::Justification::centredLeft);
+    // EXCLA AUDIO / TUNE lockup, the same in every EXCLA plugin
+    brandLockup (g, 56.0f, 44.0f, "TUNE");
     const auto fSub = Fonts::inter (10.5f, 600, 0.34f);
-    const float ws = juce::GlyphArrangement::getStringWidth (fSub, "REAL-TIME PITCH CORRECTION");
-    text (g, "REAL-TIME PITCH CORRECTION", { 600 - ws * 0.5f - 4, 61, ws + 8, 16 }, fSub, col::inkSoft);
-    g.setColour (juce::Colour (0xff8a9097));
-    g.fillRect (600 - ws * 0.5f - 54, 69.0f, 40.0f, 1.0f);
-    g.fillRect (600 + ws * 0.5f + 14, 69.0f, 40.0f, 1.0f);
+    const juce::String sub ("REAL-TIME PITCH CORRECTION");
+    textAt (g, sub, 1060.0f - textWidth (fSub, sub), 48.0f, fSub, col::inkSoft);
 
     // ---- panels
     panel (g, { 20, 100, 340, 300 });
