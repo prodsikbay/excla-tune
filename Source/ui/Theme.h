@@ -26,39 +26,45 @@ namespace col
 }
 
 //==============================================================================
+// Interface typefaces, shared by every open editor and released with the last one while JUCE is
+// still running. (A static would be destroyed after JUCE has shut down when a host unloads the
+// plugin, which crashes on macOS and Windows.)
 struct Fonts
 {
-    static Fonts& get() { static Fonts f; return f; }
+    struct Set
+    {
+        Set()
+        {
+            auto load = [] (const char* data, int size) { return juce::Typeface::createSystemTypefaceFor (data, (size_t) size); };
+            montExtraBold  = load (BinaryData::MontserratExtraBold_ttf, BinaryData::MontserratExtraBold_ttfSize);
+            montMedium     = load (BinaryData::MontserratMedium_ttf, BinaryData::MontserratMedium_ttfSize);
+            montRegular    = load (BinaryData::MontserratRegular_ttf, BinaryData::MontserratRegular_ttfSize);
+            interRegular   = load (BinaryData::InterRegular_ttf, BinaryData::InterRegular_ttfSize);
+            interMedium    = load (BinaryData::InterMedium_ttf, BinaryData::InterMedium_ttfSize);
+            interSemiBold  = load (BinaryData::InterSemiBold_ttf, BinaryData::InterSemiBold_ttfSize);
+            interBold      = load (BinaryData::InterBold_ttf, BinaryData::InterBold_ttfSize);
+            interExtraBold = load (BinaryData::InterExtraBold_ttf, BinaryData::InterExtraBold_ttfSize);
+        }
+
+        juce::Typeface::Ptr montExtraBold, montMedium, montRegular, interRegular, interMedium, interSemiBold, interBold, interExtraBold;
+    };
+
+    // keep one of these alive for as long as the interface exists
+    using Holder = juce::SharedResourcePointer<Set>;
 
     // px = CSS-style size of the design
     static juce::Font inter (float px, int weight = 600, float tracking = 0.0f)
     {
-        auto& f = get();
-        auto tf = weight >= 800 ? f.interExtraBold : weight >= 700 ? f.interBold : weight >= 600 ? f.interSemiBold
-                : weight >= 500 ? f.interMedium : f.interRegular;
+        Holder f;
+        auto tf = weight >= 800 ? f->interExtraBold : weight >= 700 ? f->interBold : weight >= 600 ? f->interSemiBold
+                : weight >= 500 ? f->interMedium : f->interRegular;
         return juce::Font (juce::FontOptions (tf).withPointHeight (px).withKerningFactor (tracking));
     }
     static juce::Font mont (float px, int weight = 800, float tracking = 0.0f)
     {
-        auto& f = get();
-        auto tf = weight >= 800 ? f.montExtraBold : weight >= 500 ? f.montMedium : f.montRegular;
+        Holder f;
+        auto tf = weight >= 800 ? f->montExtraBold : weight >= 500 ? f->montMedium : f->montRegular;
         return juce::Font (juce::FontOptions (tf).withPointHeight (px).withKerningFactor (tracking));
-    }
-
-    juce::Typeface::Ptr montExtraBold, montMedium, montRegular, interRegular, interMedium, interSemiBold, interBold, interExtraBold;
-
-private:
-    Fonts()
-    {
-        auto load = [] (const char* data, int size) { return juce::Typeface::createSystemTypefaceFor (data, (size_t) size); };
-        montExtraBold  = load (BinaryData::MontserratExtraBold_ttf, BinaryData::MontserratExtraBold_ttfSize);
-        montMedium     = load (BinaryData::MontserratMedium_ttf, BinaryData::MontserratMedium_ttfSize);
-        montRegular    = load (BinaryData::MontserratRegular_ttf, BinaryData::MontserratRegular_ttfSize);
-        interRegular   = load (BinaryData::InterRegular_ttf, BinaryData::InterRegular_ttfSize);
-        interMedium    = load (BinaryData::InterMedium_ttf, BinaryData::InterMedium_ttfSize);
-        interSemiBold  = load (BinaryData::InterSemiBold_ttf, BinaryData::InterSemiBold_ttfSize);
-        interBold      = load (BinaryData::InterBold_ttf, BinaryData::InterBold_ttfSize);
-        interExtraBold = load (BinaryData::InterExtraBold_ttf, BinaryData::InterExtraBold_ttfSize);
     }
 };
 
