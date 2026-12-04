@@ -115,10 +115,14 @@ int main (int argc, char** argv)
 
         if (sr == 48000.0)
         {
-            std::unique_ptr<juce::AudioProcessorEditor> ed (inst->createEditorIfNeeded());
+            std::unique_ptr<juce::AudioProcessorEditor> ed (inst->createEditorAndMakeActive());
             check (ed != nullptr && ed->getWidth() > 300, "editor opens (" + (ed ? juce::String (ed->getWidth()) + "x" + juce::String (ed->getHeight()) : juce::String ("none")) + ")");
+            std::cout << "  ...closing editor" << std::endl;
             ed.reset();
         }
+        std::cout << "  ...releasing instance" << std::endl;
+        inst.reset();
+        std::cout << "  PASS  instance released" << std::endl;
     }
     std::cout << (failures == 0 ? "ALL CHECKS PASSED" : juce::String (failures) + " CHECK(S) FAILED") << std::endl;
     return failures == 0 ? 0 : 1;
