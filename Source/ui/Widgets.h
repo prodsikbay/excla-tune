@@ -35,13 +35,13 @@ public:
     using Formatter = std::function<std::pair<juce::String, juce::String> (double)>;
 
     ValuePill (juce::Slider& s, Formatter f, float numPx, float unitPx, float radius)
-        : slider (s), format (std::move (f)), numberPx (numPx), unitSize (unitPx), corner (radius)
+        : slider (s), sliderRef (&s), format (std::move (f)), numberPx (numPx), unitSize (unitPx), corner (radius)
     {
         slider.addListener (this);
         setMouseCursor (juce::MouseCursor::IBeamCursor);
         setTooltip ("Double-click to type a value");
     }
-    ~ValuePill() override { slider.removeListener (this); }
+    ~ValuePill() override { if (sliderRef != nullptr) slider.removeListener (this); }
 
     void paint (juce::Graphics& g) override
     {
@@ -94,6 +94,7 @@ private:
     void sliderValueChanged (juce::Slider*) override { repaint(); }
 
     juce::Slider& slider;
+    juce::Component::SafePointer<juce::Slider> sliderRef; // guards the destructor if the slider goes first
     Formatter format;
     float numberPx, unitSize, corner;
     std::unique_ptr<juce::TextEditor> editor;
