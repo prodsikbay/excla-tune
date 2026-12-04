@@ -75,7 +75,13 @@ jobs:
           auval -strict -v aumf Xtun Excl
 
       - name: Host stress test (load, process, automation, state, editor)
-        run: build/HostCheck_artefacts/$BUILD_TYPE/HostCheck "$VST3"
+        run: |
+          HC="build/HostCheck_artefacts/$BUILD_TYPE/HostCheck"
+          "$HC" "$VST3" && exit 0
+          echo "::group::Backtrace"
+          lldb --batch -o run -k "thread backtrace all" -k quit -- "$HC" "$VST3" || true
+          echo "::endgroup::"
+          exit 1
 
       - name: pluginval (industry validation suite)
         continue-on-error: true
@@ -109,7 +115,8 @@ jobs:
           [ -f "EXCLA TUNE.pkg" ] && cp "EXCLA TUNE.pkg" dist/mac/
           cp -R "$AU" "$VST3" dist/mac/ 2>/dev/null || true
           cp docs/INSTALL.md dist/mac/
-          cd dist && ditto -c -k --keepParent mac "EXCLA-TUNE-mac.zip"
+          COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf dist/mac/EXCLA-TUNE-AU.tar.gz -C "$(dirname "$AU")" "EXCLA TUNE.component" || true
+          cd dist && ditto -c -k --norsrc --keepParent mac "EXCLA-TUNE-mac.zip"
 
       - uses: actions/upload-artifact@v4
         if: always()
