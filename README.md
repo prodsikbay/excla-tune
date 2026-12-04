@@ -1,9 +1,27 @@
-# EXCLA TUNE
+# EXCLA AUDIO plugins
 
-Real-time vocal pitch correction plugin by EXCLA AUDIO. AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live,
-Studio One, Cubase, Reaper, Bitwig) for Mac (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
+- **EXCLA TUNE** (Source/): real-time vocal pitch correction.
+- **EXCLA ESSER** (Esser/Source/): de-esser modelled on the classic Waves DeEsser.
 
-## What it does
+AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
+(Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
+
+Every plugin shares one brand (Shared/): the EXCLA AUDIO / PLUGIN logo lockup in Archivo Expanded Black Italic,
+Inter for all labels and values, the same colours, knobs, buttons and readouts.
+
+## EXCLA ESSER
+- Sidechain: high-pass above, or band-pass around, the **Frequency** (1-16 kHz, default 5506 Hz), 12 or 24 dB/oct.
+- Linked energy detector and a hard-knee gain computer: above **Threshold** the esses are turned down by how far they
+  go over it, up to **Atten** (0-40 dB). 0.4 ms attack, 45 ms release, zero latency.
+- **Split**: a Linkwitz-Riley crossover half an octave below the frequency; only the high band is turned down, and with
+  no attenuation the bands sum flat. **Broadband**: the whole signal is turned down.
+- **Monitor S-Chain** to hear the sidechain, **Output** gain, bypass with a 10 ms crossfade.
+- Presets: Default, Male Ess, Male Shh, Female Ess, Female Shh, Gentle, Aggressive, Broadband Smooth.
+- Measured (tools/esser_render.cpp on a synthetic sung-vocal reel): untouched vowels change by 0.02 dB, a loud "s"
+  10 dB over threshold comes down 9-10 dB with Atten at 12, quiet esses below threshold are left alone, and the gain
+  changes add nothing audible below 1 kHz (-77 dB).
+
+## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
   The times are "time to reach the target", so 0.1 ms is the hard, stepped effect and high values sound natural.
@@ -44,7 +62,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -56,9 +74,9 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp): runs the engine over raw audio with any settings; `tools/analyze.py` measures it.
-- `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads the VST3 like a DAW and stress-tests it) and `UISnapshot` (renders the interface to PNG).
+- `EngineRender` (tools/render.cpp) and `EsserRender` (tools/esser_render.cpp): run each engine over raw audio with any settings.
+- `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` (render each interface to PNG).
 
 ## Licences
 - JUCE 9 under the JUCE licence (Starter tier is free below US$20k annual revenue; check the current EULA before selling).
-- Montserrat and Inter fonts: SIL Open Font License 1.1 (see Resources/fonts). CMake downloads the font files on first configure, pinned by SHA-256.
+- Archivo and Inter fonts: SIL Open Font License 1.1 (see Resources/fonts). CMake downloads the font files on first configure, pinned by SHA-256.
