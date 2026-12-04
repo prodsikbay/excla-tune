@@ -1,6 +1,13 @@
-// Renders the EXCLA TUNE interface to a PNG after feeding it some audio, for visual review.
-#include "../Source/PluginProcessor.h"
-#include "../Source/PluginEditor.h"
+// Renders an EXCLA plugin interface to a PNG after feeding it some audio, for visual review.
+// Built twice: UISnapshotTune and UISnapshotEsser (EXCLA_SNAPSHOT_ESSER=1).
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+#if EXCLA_SNAPSHOT_ESSER
+using Processor = ExclaEsserProcessor;
+#else
+using Processor = ExclaTuneProcessor;
+#endif
 
 int main (int argc, char** argv)
 {
@@ -8,24 +15,38 @@ int main (int argc, char** argv)
     const juce::File out { argc > 1 ? juce::String (argv[1]) : juce::String ("ui.png") };
     const float scale = argc > 2 ? juce::String (argv[2]).getFloatValue() : 1.0f;
 
-    ExclaTuneProcessor proc;
+    Processor proc;
     proc.setPlayConfigDetails (1, 1, 48000.0, 512);
     proc.prepareToPlay (48000.0, 512);
 
-    // a slightly sharp E4 so the dial, meters and keyboard show live values
     juce::AudioBuffer<float> buf (1, 512);
     juce::MidiBuffer midi;
+    juce::Random rng (11);
     double ph = 0;
-    const double f = 329.63 * std::pow (2.0, 0.18 / 12.0);
+   #if EXCLA_SNAPSHOT_ESSER
+    const double f = 220.0;      // a sung note with a loud "s" on top, so the spectrum and gain reduction are live
+   #else
+    const double f = 329.63 * std::pow (2.0, 0.18 / 12.0); // a slightly sharp E4 for the tuner dial
+   #endif
     std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
     ed->setSize (juce::roundToInt (1200 * scale), juce::roundToInt (800 * scale));
+    float hp1 = 0, hp2 = 0, prevIn = 0;
     for (int b = 0; b < 120; ++b)
     {
         for (int i = 0; i < 512; ++i)
         {
             ph += juce::MathConstants<double>::twoPi * f / 48000.0;
             float s = 0; for (int k = 1; k < 25; ++k) s += (float) (std::sin (k * ph) / std::pow (k, 1.2));
-            buf.setSample (0, i, 0.22f * s);
+            float v = 0.22f * s;
+           #if EXCLA_SNAPSHOT_ESSER
+            // crude high-passed noise burst for the "s"
+            const float n = rng.nextFloat() * 2.0f - 1.0f;
+            hp1 = 0.55f * (hp1 + n - prevIn); prevIn = n; hp2 = 0.6f * hp2 + 0.4f * hp1;
+            v = 0.12f * s + 0.35f * (hp1 - hp2);
+           #else
+            juce::ignoreUnused (rng, hp1, hp2, prevIn);
+           #endif
+            buf.setSample (0, i, v);
         }
         proc.processBlock (buf, midi);
         if (b % 4 == 0) juce::MessageManager::getInstance()->runDispatchLoopUntil (20);
