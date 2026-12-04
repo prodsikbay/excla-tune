@@ -45,9 +45,10 @@ private:
     ui::IconButton infoButton { "About EXCLA TUNE", ui::IconButton::Icon::Info };
     ui::IconButton menuButton { "Presets and options", ui::IconButton::Icon::Menu };
 
+    // controls before the readouts that listen to them: members are destroyed in reverse order
     ui::Knob speedKnob, transitionKnob, tolCentsKnob { false }, tolTimeKnob { false }, correctionKnob, formantKnob { false };
-    std::unique_ptr<ui::ValuePill> speedPill, transitionPill, tolCentsPill, tolTimePill, correctionPill, vibratoPill, formantPill;
     juce::Slider vibratoSlider;
+    std::unique_ptr<ui::ValuePill> speedPill, transitionPill, tolCentsPill, tolTimePill, correctionPill, vibratoPill, formantPill;
     ui::PillSwitch vibratoSwitch, formantSwitch;
 
     ui::CentsDial dial;
