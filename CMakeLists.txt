@@ -3,7 +3,8 @@ cmake_minimum_required(VERSION 3.22)
 # macOS: build for Apple Silicon and Intel, running on macOS 11 and later
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
-project(EXCLA_TUNE VERSION 1.0.0 LANGUAGES C CXX)
+# EXCLA AUDIO plugins: EXCLA TUNE and EXCLA ESSER, sharing one brand (Shared/) and one font set
+project(EXCLA_AUDIO VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,7 +26,61 @@ if(APPLE)
     list(APPEND EXCLA_FORMATS AU)
 endif()
 
+# ---- brand fonts (SIL Open Font License): downloaded once, pinned by hash
+set(EXCLA_FONT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Resources/fonts)
+set(ARCHIVO_BASE https://raw.githubusercontent.com/Omnibus-Type/Archivo/211127690e8ff106c36c935f7e5e697114cff103/fonts/ttf)
+foreach(pair "ArchivoExpanded-BlackItalic|f71a468f9fd77c9e2a8f1a0dd898131fa3b69d6049a4ca8ca7184a1a629cd489"
+             "ArchivoExpanded-SemiBold|477294342b225706dc0e52f2eaa0e2da2114ca38fb3131bf34466abbc9cdf9a0")
+    string(REPLACE "|" ";" parts "${pair}")
+    list(GET parts 0 f)
+    list(GET parts 1 h)
+    if(NOT EXISTS ${EXCLA_FONT_DIR}/${f}.ttf)
+        file(DOWNLOAD ${ARCHIVO_BASE}/${f}.ttf ${EXCLA_FONT_DIR}/${f}.ttf EXPECTED_HASH SHA256=${h} TLS_VERIFY ON)
+    endif()
+endforeach()
+if(NOT EXISTS ${EXCLA_FONT_DIR}/Inter-ExtraBold.ttf)
+    file(DOWNLOAD https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip ${CMAKE_BINARY_DIR}/inter.zip
+         EXPECTED_HASH SHA256=9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e TLS_VERIFY ON)
+    file(ARCHIVE_EXTRACT INPUT ${CMAKE_BINARY_DIR}/inter.zip DESTINATION ${CMAKE_BINARY_DIR}/inter PATTERNS "extras/ttf/Inter-*.ttf")
+    foreach(w Regular Medium SemiBold Bold ExtraBold)
+        file(COPY_FILE ${CMAKE_BINARY_DIR}/inter/extras/ttf/Inter-${w}.ttf ${EXCLA_FONT_DIR}/Inter-${w}.ttf)
+    endforeach()
+endif()
+
+juce_add_binary_data(ExclaFonts
+    SOURCES
+        Resources/fonts/ArchivoExpanded-BlackItalic.ttf
+        Resources/fonts/ArchivoExpanded-SemiBold.ttf
+        Resources/fonts/Inter-Regular.ttf
+        Resources/fonts/Inter-Medium.ttf
+        Resources/fonts/Inter-SemiBold.ttf
+        Resources/fonts/Inter-Bold.ttf
+        Resources/fonts/Inter-ExtraBold.ttf)
+
+# settings every EXCLA plugin shares
+function(excla_configure target)
+    target_include_directories(${target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Shared)
+    target_compile_definitions(${target} PUBLIC
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0
+        JUCE_DISPLAY_SPLASH_SCREEN=0
+        JUCE_VST3_EMULATE_MIDI_CC_WITH_PARAMETERS=0)
+    target_link_libraries(${target}
+        PRIVATE
+            ExclaFonts
+            juce::juce_audio_utils
+            juce::juce_dsp
+        PUBLIC
+            juce::juce_recommended_config_flags
+            juce::juce_recommended_lto_flags
+            juce::juce_recommended_warning_flags)
+endfunction()
+
+#==============================================================================
+# EXCLA TUNE: real-time pitch correction
 juce_add_plugin(ExclaTune
+    VERSION 1.1.0
     PRODUCT_NAME "EXCLA TUNE"
     PLUGIN_NAME "EXCLA TUNE"
     DESCRIPTION "Real-time pitch correction"
@@ -43,70 +98,45 @@ juce_add_plugin(ExclaTune
     COPY_PLUGIN_AFTER_BUILD FALSE
     AU_MAIN_TYPE kAudioUnitType_MusicEffect
     VST3_CATEGORIES Fx "Pitch Shift")
-
 juce_generate_juce_header(ExclaTune)
-
-# ---- fonts (SIL Open Font License): downloaded once, pinned by hash
-set(EXCLA_FONT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Resources/fonts)
-set(MONT_BASE https://raw.githubusercontent.com/JulietaUla/Montserrat/555facfb2a18c72c3c0380f0d9c0f060453a9058/fonts/ttf)
-foreach(pair "ExtraBold|d3ac6a843d3ba6d5cafd44cf39e437055c8aed7e261010f595f57d3c7b3e2c1b"
-             "Medium|dae47428bb041f9716604e0e07b5b0c8585b3bdd8183362f75c69fe7bb3cfaf4"
-             "Regular|3e8abe50c44c82e2242e97d1ec8c0d385c4890cdc50447bcdb8605c81a38cfb2")
-    string(REPLACE "|" ";" parts "${pair}")
-    list(GET parts 0 w)
-    list(GET parts 1 h)
-    if(NOT EXISTS ${EXCLA_FONT_DIR}/Montserrat-${w}.ttf)
-        file(DOWNLOAD ${MONT_BASE}/Montserrat-${w}.ttf ${EXCLA_FONT_DIR}/Montserrat-${w}.ttf EXPECTED_HASH SHA256=${h} TLS_VERIFY ON)
-    endif()
-endforeach()
-if(NOT EXISTS ${EXCLA_FONT_DIR}/Inter-ExtraBold.ttf)
-    file(DOWNLOAD https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip ${CMAKE_BINARY_DIR}/inter.zip
-         EXPECTED_HASH SHA256=9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e TLS_VERIFY ON)
-    file(ARCHIVE_EXTRACT INPUT ${CMAKE_BINARY_DIR}/inter.zip DESTINATION ${CMAKE_BINARY_DIR}/inter PATTERNS "extras/ttf/Inter-*.ttf")
-    foreach(w Regular Medium SemiBold Bold ExtraBold)
-        file(COPY_FILE ${CMAKE_BINARY_DIR}/inter/extras/ttf/Inter-${w}.ttf ${EXCLA_FONT_DIR}/Inter-${w}.ttf)
-    endforeach()
-endif()
-
-juce_add_binary_data(ExclaTuneData
-    SOURCES
-        Resources/fonts/Montserrat-ExtraBold.ttf
-        Resources/fonts/Montserrat-Medium.ttf
-        Resources/fonts/Montserrat-Regular.ttf
-        Resources/fonts/Inter-Regular.ttf
-        Resources/fonts/Inter-Medium.ttf
-        Resources/fonts/Inter-SemiBold.ttf
-        Resources/fonts/Inter-Bold.ttf
-        Resources/fonts/Inter-ExtraBold.ttf)
-
-target_sources(ExclaTune PRIVATE
-    Source/PluginProcessor.cpp
-    Source/PluginEditor.cpp)
-
+target_sources(ExclaTune PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp)
 target_include_directories(ExclaTune PRIVATE Source)
+excla_configure(ExclaTune)
 
-target_compile_definitions(ExclaTune PUBLIC
-    JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0
-    JUCE_VST3_CAN_REPLACE_VST2=0
-    JUCE_DISPLAY_SPLASH_SCREEN=0
-    JUCE_VST3_EMULATE_MIDI_CC_WITH_PARAMETERS=0)
+#==============================================================================
+# EXCLA ESSER: de-esser
+juce_add_plugin(ExclaEsser
+    VERSION 1.0.0
+    PRODUCT_NAME "EXCLA ESSER"
+    PLUGIN_NAME "EXCLA ESSER"
+    DESCRIPTION "De-esser"
+    COMPANY_NAME "EXCLA AUDIO"
+    COMPANY_WEBSITE "https://excla-music.myshopify.com"
+    BUNDLE_ID com.exclaaudio.exclaesser
+    PLUGIN_MANUFACTURER_CODE Excl
+    PLUGIN_CODE Xess
+    FORMATS ${EXCLA_FORMATS}
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    AU_MAIN_TYPE kAudioUnitType_Effect
+    VST3_CATEGORIES Fx Dynamics)
+juce_generate_juce_header(ExclaEsser)
+target_sources(ExclaEsser PRIVATE Esser/Source/PluginProcessor.cpp Esser/Source/PluginEditor.cpp)
+target_include_directories(ExclaEsser PRIVATE Esser/Source)
+excla_configure(ExclaEsser)
 
-target_link_libraries(ExclaTune
-    PRIVATE
-        ExclaTuneData
-        juce::juce_audio_utils
-    PUBLIC
-        juce::juce_recommended_config_flags
-        juce::juce_recommended_lto_flags
-        juce::juce_recommended_warning_flags)
-
-# Offline engine test tool (no JUCE): renders audio files through the tuning engine
+#==============================================================================
+# Offline engine test tools (no JUCE)
 add_executable(EngineRender tools/render.cpp)
 target_include_directories(EngineRender PRIVATE Source)
+add_executable(EsserRender tools/esser_render.cpp)
 
-# ---- developer tools (off by default): plugin host stress test and interface snapshot
-option(EXCLA_DEV_TOOLS "Build HostCheck and UISnapshot" OFF)
+# ---- developer tools (off by default): plugin host stress test and interface snapshots
+option(EXCLA_DEV_TOOLS "Build HostCheck and the UI snapshot tools" OFF)
 if(EXCLA_DEV_TOOLS)
     juce_add_console_app(HostCheck PRODUCT_NAME "HostCheck")
     juce_generate_juce_header(HostCheck)
@@ -114,11 +144,23 @@ if(EXCLA_DEV_TOOLS)
     target_compile_definitions(HostCheck PRIVATE JUCE_PLUGINHOST_VST3=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     target_link_libraries(HostCheck PRIVATE juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags)
 
-    juce_add_console_app(UISnapshot PRODUCT_NAME "UISnapshot")
-    juce_generate_juce_header(UISnapshot)
-    target_sources(UISnapshot PRIVATE tools/UISnapshot.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
-    target_include_directories(UISnapshot PRIVATE Source)
-    target_compile_definitions(UISnapshot PRIVATE JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
-        JucePlugin_Name="EXCLA TUNE" JucePlugin_VersionString="${PROJECT_VERSION}")
-    target_link_libraries(UISnapshot PRIVATE ExclaTuneData juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags)
+    foreach(p Tune Esser)
+        juce_add_console_app(UISnapshot${p} PRODUCT_NAME "UISnapshot${p}")
+        juce_generate_juce_header(UISnapshot${p})
+        if(p STREQUAL "Tune")
+            set(src Source)
+            set(pname "EXCLA TUNE")
+            set(pver 1.1.0)
+        else()
+            set(src Esser/Source)
+            set(pname "EXCLA ESSER")
+            set(pver 1.0.0)
+            target_compile_definitions(UISnapshot${p} PRIVATE EXCLA_SNAPSHOT_ESSER=1)
+        endif()
+        target_sources(UISnapshot${p} PRIVATE tools/UISnapshot.cpp ${src}/PluginProcessor.cpp ${src}/PluginEditor.cpp)
+        target_include_directories(UISnapshot${p} PRIVATE ${src} Shared)
+        target_compile_definitions(UISnapshot${p} PRIVATE JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+            JucePlugin_Name="${pname}" JucePlugin_VersionString="${pver}")
+        target_link_libraries(UISnapshot${p} PRIVATE ExclaFonts juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+    endforeach()
 endif()
