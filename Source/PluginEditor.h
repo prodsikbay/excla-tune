@@ -37,6 +37,7 @@ private:
     using ComboAtt = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
 
     ExclaTuneProcessor& proc;
+    ui::Fonts::Holder fonts; // declared first so the typefaces outlive every component
     ui::LookAndFeel laf;
     juce::TooltipWindow tooltips { this, 600 };
     TuneCanvas canvas;
