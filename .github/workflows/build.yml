@@ -15,7 +15,8 @@ env:
 jobs:
   macos:
     name: macOS (AU + VST3, Apple Silicon + Intel)
-    runs-on: macos-latest
+    # Intel runner: GitHub's Apple Silicon runners are short of capacity; the build is universal either way
+    runs-on: macos-15-intel
     env:
       # Optional: add these repository secrets to get a signed, notarised installer (Apple Developer Program)
       MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
