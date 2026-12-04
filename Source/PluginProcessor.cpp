@@ -398,7 +398,7 @@ void ExclaTuneProcessor::notesFromString (const juce::String& s)
 {
     if (s.length() != 128) return;
     for (int i = 0; i < 128; ++i)
-        notes[(size_t) i].store ((uint8_t) juce::jlimit (0, 2, s[i] - '0'));
+        notes[(size_t) i].store ((uint8_t) juce::jlimit (0, 2, (int) s[i] - '0'));
 }
 
 void ExclaTuneProcessor::getStateInformation (juce::MemoryBlock& destData)
