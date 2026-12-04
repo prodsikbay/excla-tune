@@ -13,7 +13,7 @@ env:
 jobs:
   macos:
     name: macOS (AU + VST3, Apple Silicon + Intel)
-    runs-on: macos-14
+    runs-on: macos-latest
     env:
       # Optional: add these repository secrets to get a signed, notarised installer (Apple Developer Program)
       MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
