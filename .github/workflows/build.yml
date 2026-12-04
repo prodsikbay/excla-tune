@@ -111,12 +111,12 @@ jobs:
       - name: Package
         if: always()
         run: |
-          mkdir -p dist/mac
-          [ -f "EXCLA TUNE.pkg" ] && cp "EXCLA TUNE.pkg" dist/mac/
-          cp -R "$AU" "$VST3" dist/mac/ 2>/dev/null || true
-          cp docs/INSTALL.md dist/mac/
-          COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf dist/mac/EXCLA-TUNE-AU.tar.gz -C "$(dirname "$AU")" "EXCLA TUNE.component" || true
-          cd dist && ditto -c -k --norsrc --keepParent mac "EXCLA-TUNE-mac.zip"
+          OUT="dist/EXCLA TUNE"
+          mkdir -p "$OUT"
+          if [ -f "EXCLA TUNE.pkg" ]; then cp "EXCLA TUNE.pkg" "$OUT/"; else cp -R "$AU" "$VST3" "$OUT/" 2>/dev/null || true; fi
+          cp docs/INSTALL.md "$OUT/"
+          COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf "$OUT/EXCLA-TUNE-AU.tar.gz" -C "$(dirname "$AU")" "EXCLA TUNE.component" || true
+          cd dist && ditto -c -k --norsrc --keepParent "EXCLA TUNE" "EXCLA-TUNE-mac.zip"
 
       - uses: actions/upload-artifact@v4
         if: always()
