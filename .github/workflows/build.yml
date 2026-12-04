@@ -1,4 +1,4 @@
-name: Build EXCLA TUNE
+name: Build EXCLA AUDIO plugins
 
 on:
   push:
@@ -9,6 +9,8 @@ on:
 
 env:
   BUILD_TYPE: Release
+  # every plugin in this repository, separated by ";": <CMake target>|<product name>|<AU type>|<AU subtype>
+  PLUGINS: "ExclaTune|EXCLA TUNE|aumf|Xtun;ExclaEsser|EXCLA ESSER|aufx|Xess"
 
 jobs:
   macos:
@@ -29,15 +31,17 @@ jobs:
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=$BUILD_TYPE -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DEXCLA_DEV_TOOLS=ON
 
       - name: Build
-        run: cmake --build build --config $BUILD_TYPE --parallel 4 --target ExclaTune_AU ExclaTune_VST3 ExclaTune_Standalone HostCheck
-
-      - name: Locate artefacts
         run: |
-          ART="build/ExclaTune_artefacts/$BUILD_TYPE"
-          echo "AU=$ART/AU/EXCLA TUNE.component" >> $GITHUB_ENV
-          echo "VST3=$ART/VST3/EXCLA TUNE.vst3" >> $GITHUB_ENV
-          echo "APP=$ART/Standalone/EXCLA TUNE.app" >> $GITHUB_ENV
-          lipo -info "$ART/AU/EXCLA TUNE.component/Contents/MacOS/EXCLA TUNE"
+          cmake --build build --config $BUILD_TYPE --parallel 4 --target \
+            ExclaTune_AU ExclaTune_VST3 ExclaTune_Standalone \
+            ExclaEsser_AU ExclaEsser_VST3 ExclaEsser_Standalone HostCheck
+
+      - name: Check universal binaries
+        run: |
+          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
+            IFS='|' read -r tgt name type sub <<< "$p"
+            lipo -info "build/${tgt}_artefacts/$BUILD_TYPE/AU/$name.component/Contents/MacOS/$name"
+          done
 
       - name: Import Developer ID certificates
         if: env.MACOS_CERT_P12 != ''
@@ -63,66 +67,96 @@ jobs:
           else
             ID="-"; OPTS=""   # ad-hoc: fine for your own Mac, not for sharing
           fi
-          for b in "$AU" "$VST3" "$APP"; do codesign --force --deep $OPTS --sign "$ID" "$b"; codesign --verify --deep --strict "$b"; done
+          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
+            IFS='|' read -r tgt name type sub <<< "$p"
+            ART="build/${tgt}_artefacts/$BUILD_TYPE"
+            for b in "$ART/AU/$name.component" "$ART/VST3/$name.vst3" "$ART/Standalone/$name.app"; do
+              codesign --force --deep $OPTS --sign "$ID" "$b"; codesign --verify --deep --strict "$b"
+            done
+          done
 
-      - name: Validate Audio Unit (auval, same check Logic Pro runs)
+      - name: Validate Audio Units (auval, same check Logic Pro runs)
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
-          cp -R "$AU" ~/Library/Audio/Plug-Ins/Components/
+          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
+            IFS='|' read -r tgt name type sub <<< "$p"
+            cp -R "build/${tgt}_artefacts/$BUILD_TYPE/AU/$name.component" ~/Library/Audio/Plug-Ins/Components/
+          done
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           sleep 2
           auval -a | grep -i "Excl" || true
-          auval -strict -v aumf Xtun Excl
+          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
+            IFS='|' read -r tgt name type sub <<< "$p"
+            auval -strict -v "$type" "$sub" Excl
+          done
 
       - name: Host stress test (load, process, automation, state, editor)
         run: |
           HC="build/HostCheck_artefacts/$BUILD_TYPE/HostCheck"
-          "$HC" "$VST3" && exit 0
-          echo "::group::Backtrace"
-          lldb --batch -o run -k "thread backtrace all" -k quit -- "$HC" "$VST3" || true
-          echo "::endgroup::"
-          exit 1
+          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
+            IFS='|' read -r tgt name type sub <<< "$p"
+            VST3="build/${tgt}_artefacts/$BUILD_TYPE/VST3/$name.vst3"
+            echo "=== $name"
+            if ! "$HC" "$VST3"; then
+              echo "::group::Backtrace ($name)"
+              lldb --batch -o run -k "thread backtrace all" -k quit -- "$HC" "$VST3" || true
+              echo "::endgroup::"
+              exit 1
+            fi
+          done
 
       - name: pluginval (industry validation suite)
         continue-on-error: true
         run: |
           curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
           unzip -q pluginval.zip
-          pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --validate-in-process --output-dir pluginval-logs --validate "$VST3"
+          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
+            IFS='|' read -r tgt name type sub <<< "$p"
+            pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --validate-in-process --output-dir pluginval-logs \
+              --validate "build/${tgt}_artefacts/$BUILD_TYPE/VST3/$name.vst3"
+          done
 
       - name: Build installer
         run: |
           mkdir -p pkgroot/Library/Audio/Plug-Ins/Components pkgroot/Library/Audio/Plug-Ins/VST3
-          cp -R "$AU" pkgroot/Library/Audio/Plug-Ins/Components/
-          cp -R "$VST3" pkgroot/Library/Audio/Plug-Ins/VST3/
-          VERSION=$(grep -m1 "project(EXCLA_TUNE VERSION" CMakeLists.txt | sed -E 's/.*VERSION ([0-9.]+).*/\1/')
-          pkgbuild --root pkgroot --identifier com.exclaaudio.exclatune.pkg --version "$VERSION" --install-location / "EXCLA TUNE.pkg"
+          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
+            IFS='|' read -r tgt name type sub <<< "$p"
+            ART="build/${tgt}_artefacts/$BUILD_TYPE"
+            cp -R "$ART/AU/$name.component" pkgroot/Library/Audio/Plug-Ins/Components/
+            cp -R "$ART/VST3/$name.vst3" pkgroot/Library/Audio/Plug-Ins/VST3/
+          done
+          VERSION=$(grep -m1 "project(EXCLA_AUDIO VERSION" CMakeLists.txt | sed -E 's/.*VERSION ([0-9.]+).*/\1/')
+          pkgbuild --root pkgroot --identifier com.exclaaudio.plugins.pkg --version "$VERSION" --install-location / "EXCLA AUDIO Plugins.pkg"
           if [ -n "$MACOS_INSTALLER_CERT_P12" ]; then
             IID=$(security find-identity -v | grep "Developer ID Installer" | head -1 | awk -F'"' '{print $2}')
-            productsign --sign "$IID" "EXCLA TUNE.pkg" "EXCLA TUNE signed.pkg" && mv "EXCLA TUNE signed.pkg" "EXCLA TUNE.pkg"
+            productsign --sign "$IID" "EXCLA AUDIO Plugins.pkg" "signed.pkg" && mv "signed.pkg" "EXCLA AUDIO Plugins.pkg"
           fi
 
       - name: Notarise
         if: env.APPLE_ID != '' && env.MACOS_INSTALLER_CERT_P12 != ''
         run: |
-          xcrun notarytool submit "EXCLA TUNE.pkg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
-          xcrun stapler staple "EXCLA TUNE.pkg"
+          xcrun notarytool submit "EXCLA AUDIO Plugins.pkg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple "EXCLA AUDIO Plugins.pkg"
 
       - name: Package
         if: always()
         run: |
-          OUT="dist/EXCLA TUNE"
+          OUT="dist/EXCLA AUDIO"
           mkdir -p "$OUT"
-          if [ -f "EXCLA TUNE.pkg" ]; then cp "EXCLA TUNE.pkg" "$OUT/"; else cp -R "$AU" "$VST3" "$OUT/" 2>/dev/null || true; fi
+          if [ -f "EXCLA AUDIO Plugins.pkg" ]; then cp "EXCLA AUDIO Plugins.pkg" "$OUT/"; fi
           cp docs/INSTALL.md "$OUT/"
-          COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf "$OUT/EXCLA-TUNE-AU.tar.gz" -C "$(dirname "$AU")" "EXCLA TUNE.component" || true
-          cd dist && ditto -c -k --norsrc --keepParent "EXCLA TUNE" "EXCLA-TUNE-mac.zip"
+          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
+            IFS='|' read -r tgt name type sub <<< "$p"
+            AU="build/${tgt}_artefacts/$BUILD_TYPE/AU/$name.component"
+            if [ -d "$AU" ]; then COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf "$OUT/${name// /-}-AU.tar.gz" -C "$(dirname "$AU")" "$name.component"; fi
+          done
+          cd dist && ditto -c -k --norsrc --keepParent "EXCLA AUDIO" "EXCLA-AUDIO-mac.zip"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: EXCLA-TUNE-mac
-          path: dist/EXCLA-TUNE-mac.zip
+          name: EXCLA-AUDIO-mac
+          path: dist/EXCLA-AUDIO-mac.zip
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -141,11 +175,16 @@ jobs:
         run: cmake -S . -B build -DEXCLA_DEV_TOOLS=ON
 
       - name: Build
-        run: cmake --build build --config Release --parallel 4 --target ExclaTune_VST3 ExclaTune_Standalone HostCheck
+        run: cmake --build build --config Release --parallel 4 --target ExclaTune_VST3 ExclaEsser_VST3 HostCheck
 
       - name: Host stress test
         shell: bash
-        run: build/HostCheck_artefacts/Release/HostCheck.exe "build/ExclaTune_artefacts/Release/VST3/EXCLA TUNE.vst3"
+        run: |
+          for p in "ExclaTune|EXCLA TUNE" "ExclaEsser|EXCLA ESSER"; do
+            IFS='|' read -r tgt name <<< "$p"
+            echo "=== $name"
+            build/HostCheck_artefacts/Release/HostCheck.exe "build/${tgt}_artefacts/Release/VST3/$name.vst3"
+          done
 
       - name: pluginval
         continue-on-error: true
@@ -153,22 +192,28 @@ jobs:
         run: |
           curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
           unzip -q pluginval.zip
-          ./pluginval.exe --strictness-level 5 --validate-in-process --output-dir pluginval-logs --validate "build/ExclaTune_artefacts/Release/VST3/EXCLA TUNE.vst3"
+          for p in "ExclaTune|EXCLA TUNE" "ExclaEsser|EXCLA ESSER"; do
+            IFS='|' read -r tgt name <<< "$p"
+            ./pluginval.exe --strictness-level 5 --validate-in-process --output-dir pluginval-logs --validate "build/${tgt}_artefacts/Release/VST3/$name.vst3"
+          done
 
       - name: Package
         if: always()
         shell: bash
         run: |
-          mkdir -p dist/windows
-          cp -r "build/ExclaTune_artefacts/Release/VST3/EXCLA TUNE.vst3" dist/windows/
-          cp docs/INSTALL.md dist/windows/
-          cd dist && 7z a "EXCLA-TUNE-windows.zip" windows
+          mkdir -p "dist/EXCLA AUDIO"
+          for p in "ExclaTune|EXCLA TUNE" "ExclaEsser|EXCLA ESSER"; do
+            IFS='|' read -r tgt name <<< "$p"
+            cp -r "build/${tgt}_artefacts/Release/VST3/$name.vst3" "dist/EXCLA AUDIO/" || true
+          done
+          cp docs/INSTALL.md "dist/EXCLA AUDIO/"
+          cd dist && 7z a "EXCLA-AUDIO-windows.zip" "EXCLA AUDIO"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: EXCLA-TUNE-windows
-          path: dist/EXCLA-TUNE-windows.zip
+          name: EXCLA-AUDIO-windows
+          path: dist/EXCLA-AUDIO-windows.zip
 
   release:
     name: Publish release (tags only)
@@ -183,5 +228,5 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            artifacts/EXCLA-TUNE-mac/EXCLA-TUNE-mac.zip
-            artifacts/EXCLA-TUNE-windows/EXCLA-TUNE-windows.zip
+            artifacts/EXCLA-AUDIO-mac/EXCLA-AUDIO-mac.zip
+            artifacts/EXCLA-AUDIO-windows/EXCLA-AUDIO-windows.zip
