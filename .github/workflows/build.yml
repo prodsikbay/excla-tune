@@ -1,0 +1,180 @@
+name: Build EXCLA TUNE
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  BUILD_TYPE: Release
+
+jobs:
+  macos:
+    name: macOS (AU + VST3, Apple Silicon + Intel)
+    runs-on: macos-14
+    env:
+      # Optional: add these repository secrets to get a signed, notarised installer (Apple Developer Program)
+      MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+      MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+      MACOS_INSTALLER_CERT_P12: ${{ secrets.MACOS_INSTALLER_CERT_P12 }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=$BUILD_TYPE -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DEXCLA_DEV_TOOLS=ON
+
+      - name: Build
+        run: cmake --build build --config $BUILD_TYPE --parallel 4 --target ExclaTune_AU ExclaTune_VST3 ExclaTune_Standalone HostCheck
+
+      - name: Locate artefacts
+        run: |
+          ART="build/ExclaTune_artefacts/$BUILD_TYPE"
+          echo "AU=$ART/AU/EXCLA TUNE.component" >> $GITHUB_ENV
+          echo "VST3=$ART/VST3/EXCLA TUNE.vst3" >> $GITHUB_ENV
+          echo "APP=$ART/Standalone/EXCLA TUNE.app" >> $GITHUB_ENV
+          lipo -info "$ART/AU/EXCLA TUNE.component/Contents/MacOS/EXCLA TUNE"
+
+      - name: Import Developer ID certificates
+        if: env.MACOS_CERT_P12 != ''
+        run: |
+          KEYCHAIN=build.keychain
+          security create-keychain -p ci "$KEYCHAIN"
+          security default-keychain -s "$KEYCHAIN"
+          security unlock-keychain -p ci "$KEYCHAIN"
+          echo "$MACOS_CERT_P12" | base64 --decode > app.p12
+          security import app.p12 -k "$KEYCHAIN" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          if [ -n "$MACOS_INSTALLER_CERT_P12" ]; then
+            echo "$MACOS_INSTALLER_CERT_P12" | base64 --decode > installer.p12
+            security import installer.p12 -k "$KEYCHAIN" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/productsign
+          fi
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k ci "$KEYCHAIN"
+          rm -f app.p12 installer.p12
+
+      - name: Code sign
+        run: |
+          if [ -n "$MACOS_CERT_P12" ]; then
+            ID=$(security find-identity -v -p codesigning | grep "Developer ID Application" | head -1 | awk -F'"' '{print $2}')
+            OPTS="--options runtime --timestamp"
+          else
+            ID="-"; OPTS=""   # ad-hoc: fine for your own Mac, not for sharing
+          fi
+          for b in "$AU" "$VST3" "$APP"; do codesign --force --deep $OPTS --sign "$ID" "$b"; codesign --verify --deep --strict "$b"; done
+
+      - name: Validate Audio Unit (auval, same check Logic Pro runs)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "$AU" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          sleep 2
+          auval -a | grep -i "Excl" || true
+          auval -strict -v aumf Xtun Excl
+
+      - name: Host stress test (load, process, automation, state, editor)
+        run: build/HostCheck_artefacts/$BUILD_TYPE/HostCheck "$VST3"
+
+      - name: pluginval (industry validation suite)
+        continue-on-error: true
+        run: |
+          curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval.zip
+          pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --validate-in-process --output-dir pluginval-logs --validate "$VST3"
+
+      - name: Build installer
+        run: |
+          mkdir -p pkgroot/Library/Audio/Plug-Ins/Components pkgroot/Library/Audio/Plug-Ins/VST3
+          cp -R "$AU" pkgroot/Library/Audio/Plug-Ins/Components/
+          cp -R "$VST3" pkgroot/Library/Audio/Plug-Ins/VST3/
+          VERSION=$(grep -m1 "project(EXCLA_TUNE VERSION" CMakeLists.txt | sed -E 's/.*VERSION ([0-9.]+).*/\1/')
+          pkgbuild --root pkgroot --identifier com.exclaaudio.exclatune.pkg --version "$VERSION" --install-location / "EXCLA TUNE.pkg"
+          if [ -n "$MACOS_INSTALLER_CERT_P12" ]; then
+            IID=$(security find-identity -v | grep "Developer ID Installer" | head -1 | awk -F'"' '{print $2}')
+            productsign --sign "$IID" "EXCLA TUNE.pkg" "EXCLA TUNE signed.pkg" && mv "EXCLA TUNE signed.pkg" "EXCLA TUNE.pkg"
+          fi
+
+      - name: Notarise
+        if: env.APPLE_ID != '' && env.MACOS_INSTALLER_CERT_P12 != ''
+        run: |
+          xcrun notarytool submit "EXCLA TUNE.pkg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple "EXCLA TUNE.pkg"
+
+      - name: Package
+        if: always()
+        run: |
+          mkdir -p dist/mac
+          [ -f "EXCLA TUNE.pkg" ] && cp "EXCLA TUNE.pkg" dist/mac/
+          cp -R "$AU" "$VST3" dist/mac/ 2>/dev/null || true
+          cp docs/INSTALL.md dist/mac/
+          cd dist && ditto -c -k --keepParent mac "EXCLA-TUNE-mac.zip"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: EXCLA-TUNE-mac
+          path: dist/EXCLA-TUNE-mac.zip
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pluginval-logs-mac
+          path: pluginval-logs
+          if-no-files-found: ignore
+
+  windows:
+    name: Windows (VST3)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -DEXCLA_DEV_TOOLS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4 --target ExclaTune_VST3 ExclaTune_Standalone HostCheck
+
+      - name: Host stress test
+        shell: bash
+        run: build/HostCheck_artefacts/Release/HostCheck.exe "build/ExclaTune_artefacts/Release/VST3/EXCLA TUNE.vst3"
+
+      - name: pluginval
+        continue-on-error: true
+        shell: bash
+        run: |
+          curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          unzip -q pluginval.zip
+          ./pluginval.exe --strictness-level 5 --validate-in-process --output-dir pluginval-logs --validate "build/ExclaTune_artefacts/Release/VST3/EXCLA TUNE.vst3"
+
+      - name: Package
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p dist/windows
+          cp -r "build/ExclaTune_artefacts/Release/VST3/EXCLA TUNE.vst3" dist/windows/
+          cp docs/INSTALL.md dist/windows/
+          cd dist && 7z a "EXCLA-TUNE-windows.zip" windows
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: EXCLA-TUNE-windows
+          path: dist/EXCLA-TUNE-windows.zip
+
+  release:
+    name: Publish release (tags only)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ macos, windows ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/EXCLA-TUNE-mac/EXCLA-TUNE-mac.zip
+            artifacts/EXCLA-TUNE-windows/EXCLA-TUNE-windows.zip
