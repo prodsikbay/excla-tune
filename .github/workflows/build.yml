@@ -40,6 +40,7 @@ jobs:
           - { target: ExclaTape, name: "EXCLA TAPE", type: aufx, sub: Xtap }
           - { target: ExclaPlates, name: "EXCLA PLATES", type: aufx, sub: Xplt }
           - { target: ExclaNiceVox, name: "EXCLA NICE VOX", type: aufx, sub: Xnvx }
+          - { target: ExclaDelay, name: "EXCLA DELAY", type: aufx, sub: Xdly }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
@@ -213,6 +214,7 @@ jobs:
           - { target: ExclaTape, name: "EXCLA TAPE" }
           - { target: ExclaPlates, name: "EXCLA PLATES" }
           - { target: ExclaNiceVox, name: "EXCLA NICE VOX" }
+          - { target: ExclaDelay, name: "EXCLA DELAY" }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
