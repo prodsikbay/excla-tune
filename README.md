@@ -7,6 +7,7 @@
 - **EXCLA MB** (MB/Source/): six-band dynamics in the spirit of the Waves C6 multiband compressor and FabFilter Pro-MB.
 - **EXCLA EXCITER** (Exciter/Source/): vintage aural exciter modelled on the Aphex Aural Exciter, as the Waves Aphex Vintage Aural Exciter presents it.
 - **EXCLA EQP1A** (EQP1A/Source/): passive program equalizer modelled on the Pultec EQP-1A, as the Waves PuigTec EQP-1A presents it.
+- **EXCLA CHANNEL** (Channel/Source/): console channel strip modelled on the SSL 4000 E channel, as the Waves SSL EV2 Channel presents it.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -97,6 +98,20 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - Presets: Default (flat), Kick Trick, Bass Weight, Low-End Tighten, Vocal Air, Vocal Presence, Snare Crack,
   Acoustic Sparkle, Mix Bus Sheen, Dark and Warm.
 
+## EXCLA CHANNEL
+- The SSL E channel layout: input (LINE trim, ANALOG preamp with MIC drive, -20 dB pad, polarity), filters (HPF 18 dB/oct
+  16-350 Hz, LPF 12 dB/oct 12-3.5 kHz, SPLIT), four-band EQ (+-15 dB; LF and HF shelf or bell, LMF and HMF with narrow or
+  wide Q; EQ TYPE E constant-Q or G with gain-dependent Q and shelf overshoot), compressor (ratio 1-20, threshold, release
+  0.1-4 s, fast attack, automatic make-up), expander / gate (range 0-40 dB, threshold, release, fast attack), routing
+  (DYN TO CH OUT, EQ TO DYN S.C), output fader -inf to +12 dB and input / output peak meters.
+- The design has no room for the preset bar, so it sits in a slim strip above the channel.
+- Measured with tools/channel_render.cpp: EQ bands hit their gain at the set frequency (G-type shelves overshoot by
+  0.8 dB); HPF 120 Hz is -6 dB at 100 Hz and -47 dB at 20 Hz; the compressor follows its ratio above the threshold
+  with a 4 dB soft knee; the gate drops 25 dB below the threshold; the preamp adds a 2nd harmonic at -49 dBc (MIC 25,
+  -18 dBFS); bypass is exact. About 1.5% of one core at 96 kHz stereo with everything working. Zero latency.
+- Presets: Default, Vocal Chain, Rap Vocal, Kick, Snare, Bass DI, Acoustic Guitar, Drum Bus Glue, Tight Gate,
+  Clean (Analog Off).
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -138,7 +153,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -150,7 +165,7 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp) and `EQP1ARender` (tools/eqp1a_render.cpp): run each engine over raw audio with any settings.
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp) and `ChannelRender` (tools/channel_render.cpp): run each engine over raw audio with any settings.
 - `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` / `UISnapshotExciter` and one per newer plugin (render each interface to PNG).
 
 ## Licences
