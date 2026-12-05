@@ -15,6 +15,7 @@
 - **EXCLA PLATES** (Plates/Source/): four plate reverbs in the spirit of the Waves / Abbey Road Reverb Plates.
 - **EXCLA NICE VOX** (NiceVox/Source/): adaptive vocal smoother in the spirit of the Waves Silk Vocal.
 - **EXCLA DELAY** (Delay/Source/): analog-modelled tempo delay in the spirit of the Waves H-Delay.
+- **EXCLA FLANGER** (Flanger/Source/): tape flanger in the spirit of the Waves MetaFlanger.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -249,6 +250,19 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - Presets: Default, Vocal Slap, Quarter Throw, Dotted Eighth, Ping Pong Eighths, Dub Echo, LoFi Phone, Chorus Slap,
   Haas Widener, Tape Space.
 
+## EXCLA FLANGER
+- A short delay swept by an LFO (sine or triangle; 0.01-10 Hz, or a note value locked to the host's tempo and position).
+  DELAY (0.1-20 ms) is the longest delay of the sweep, DEPTH how far it reaches towards zero. TAPE emulates two-machine
+  tape flanging: the dry is delayed by DELAY too and the sweep passes through it, so with the mix phase inverted the two
+  cancel at the crossing (the through-zero jet). FEEDBACK (with its own phase switch) resonates the comb; the FILTER (low
+  or high pass) shapes the flanged signal. STEREO offsets the right sweep by up to 180 degrees; STOP freezes it; LINK
+  moves rate and depth inversely so the sweep keeps its pitch change. GAIN is the output (+-12 dB).
+- Measured with tools/flanger_render.cpp: a 1 ms comb notches 500 Hz by 46 dB and leaves 1 kHz at 0.00 dB (inverted: the
+  reverse); FEEDBACK 90 lifts the peaks 7.4 dB; tape through-zero cancels by 52 dB at the crossing; the sweep moves a
+  2 kHz tone over 24 dB; full feedback on loud noise stays under 1.9; about 1% of one core at 96 kHz stereo.
+- Presets: Default, Jet Through-Zero, Vocal Shimmer, Classic Tape Flange, Wide Stereo Sweep, Metallic Resonance, Slow
+  Bar Sweep, Chorus Flange, Static Comb, Thin Jet (High Pass).
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -290,7 +304,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3 ExclaPlates_AU ExclaPlates_VST3 ExclaNiceVox_AU ExclaNiceVox_VST3 ExclaDelay_AU ExclaDelay_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3 ExclaPlates_AU ExclaPlates_VST3 ExclaNiceVox_AU ExclaNiceVox_VST3 ExclaDelay_AU ExclaDelay_VST3 ExclaFlanger_AU ExclaFlanger_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -302,7 +316,7 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp), `TapeRender` (tools/tape_render.cpp), `PlatesRender` (tools/plates_render.cpp), `NiceVoxRender` (tools/nicevox_render.cpp) and `DelayRender` (tools/delay_render.cpp): run each engine over raw audio with any settings.
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp), `TapeRender` (tools/tape_render.cpp), `PlatesRender` (tools/plates_render.cpp), `NiceVoxRender` (tools/nicevox_render.cpp), `DelayRender` (tools/delay_render.cpp) and `FlangerRender` (tools/flanger_render.cpp): run each engine over raw audio with any settings.
 - `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` / `UISnapshotExciter` and one per newer plugin (render each interface to PNG).
 
 ## Licences
