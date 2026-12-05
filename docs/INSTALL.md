@@ -4,7 +4,7 @@ Every EXCLA AUDIO plugin installs together: EXCLA TUNE (pitch correction), EXCLA
 compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCITER (vintage aural exciter), EXCLA EQP1A
 (program equalizer), EXCLA CHANNEL (channel strip), EXCLA DOUBLER (doubler), EXCLA SATURATOR (console saturation), EXCLA MOVEMENT
 (AM / FM / rotation modulator), EXCLA TAPE (tape machine), EXCLA PLATES (plate reverb), EXCLA NICE VOX (vocal smoother), EXCLA DELAY
-(tempo delay), EXCLA FLANGER (tape flanger), EXCLA NS1 (noise suppressor), EXCLA MV2 (low / high level compressor), EXCLA VOCAL RIDER (automatic vocal rider) and the newer ones as
+(tempo delay), EXCLA FLANGER (tape flanger), EXCLA NS1 (noise suppressor), EXCLA MV2 (low / high level compressor), EXCLA VOCAL RIDER (automatic vocal rider), EXCLA EQ (parametric equalizer) and the newer ones as
 they arrive.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
@@ -20,7 +20,7 @@ they arrive.
 ### Logic Pro
 - Restart Logic. It checks new plugins on launch.
 - Each plugin: click an **Audio FX** slot → **Audio Units → EXCLA AUDIO →** the plugin (EXCLA TUNE, EXCLA ESSER,
-  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT, EXCLA TAPE, EXCLA PLATES, EXCLA NICE VOX, EXCLA DELAY, EXCLA FLANGER, EXCLA NS1, EXCLA MV2, EXCLA VOCAL RIDER ...). EXCLA TUNE goes on a vocal track.
+  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT, EXCLA TAPE, EXCLA PLATES, EXCLA NICE VOX, EXCLA DELAY, EXCLA FLANGER, EXCLA NS1, EXCLA MV2, EXCLA VOCAL RIDER, EXCLA EQ ...). EXCLA TUNE goes on a vocal track.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -162,3 +162,11 @@ they arrive.
   plugin window) and raise **Music** sensitivity. The grille lights as the backing lifts the vocal.
 - To keep the moves: arm the **Rider** parameter's automation in Logic (Touch or Latch), choose **WRITE** and play with the
   window open; then **READ** plays the lane back so you can edit it.
+
+### EXCLA EQ
+- Drag the points on the display: left / right is frequency, up / down is gain; scroll on a point for Q. Right-click a
+  point (or use TYPE and SLOPE on the left) to make it a shelf, cut, notch, band pass or tilt.
+- The band strips under the display show each band's numbers; click a band's number to select it, its power icon to
+  switch it off. The menu at the bottom left puts the selected band on the Mid, the Side, or one channel.
+- SOLO (headphones) lets you hear just the selected band's region while you hunt for a frequency. AUTO GAIN keeps the
+  level steady so louder doesn't fool you. The pencil lets you draw the curve you want.
