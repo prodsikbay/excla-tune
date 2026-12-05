@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
 # EXCLA AUDIO plugins (EXCLA TUNE, ESSER, 2A, 76, MB, EXCITER, EQP1A, CHANNEL, DOUBLER, SATURATOR ...), sharing one brand (Shared/) and one font set
-project(EXCLA_AUDIO VERSION 1.11.0 LANGUAGES C CXX)
+project(EXCLA_AUDIO VERSION 1.12.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -259,6 +259,9 @@ excla_plugin(ExclaMovement Movement "EXCLA MOVEMENT" Xmov "AM FM rotation modula
 # EXCLA TAPE: tape machine and tape echo (Waves Abbey Road J37 style)
 excla_plugin(ExclaTape Tape "EXCLA TAPE" Xtap "Tape machine" Distortion)
 
+# EXCLA PLATES: four plate reverbs (Waves Abbey Road Reverb Plates style)
+excla_plugin(ExclaPlates Plates "EXCLA PLATES" Xplt "Plate reverb" Reverb)
+
 #==============================================================================
 # Offline engine test tools (no JUCE)
 add_executable(EngineRender tools/render.cpp)
@@ -274,6 +277,7 @@ add_executable(DoublerRender tools/doubler_render.cpp)
 add_executable(SaturatorRender tools/saturator_render.cpp)
 add_executable(MovementRender tools/movement_render.cpp)
 add_executable(TapeRender tools/tape_render.cpp)
+add_executable(PlatesRender tools/plates_render.cpp)
 
 # ---- developer tools (off by default): plugin host stress test and interface snapshots
 option(EXCLA_DEV_TOOLS "Build HostCheck and the UI snapshot tools" OFF)
