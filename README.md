@@ -9,6 +9,7 @@
 - **EXCLA EQP1A** (EQP1A/Source/): passive program equalizer modelled on the Pultec EQP-1A, as the Waves PuigTec EQP-1A presents it.
 - **EXCLA CHANNEL** (Channel/Source/): console channel strip modelled on the SSL 4000 E channel, as the Waves SSL EV2 Channel presents it.
 - **EXCLA DOUBLER** (Doubler/Source/): two-voice doubler in the spirit of the Waves Doubler 2.
+- **EXCLA SATURATOR** (Saturator/Source/): console saturation in the spirit of the Waves Abbey Road Saturator.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -130,6 +131,27 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - Presets: Default, Tight Double, Wide Vocal, Backing Stack, Octave Down, Guitar Double, Slapback Double, Chorus Shimmer,
   ADT (Tape Style), Thick Synth.
 
+## EXCLA SATURATOR
+- Input -> PRE EQ -> COMPANDER -> SATURATOR (mixed with the dry input) -> POST EQ -> output, with a -0.9 dBFS output
+  limiter. Input and output +-24 dB, ROUTING (ST, M/S, or MONO = drive only the mid), VU meter on input or output.
+- SATURATOR: TG (solid state, round and warm: the lows drive harder) or REDD (valve, edgier: asymmetric, more even
+  harmonics, the highs drive harder) or OFF. DRIVE 0-50 adds harmonics with headroom, 50-100 runs from gentle clipping to
+  crunch; the level of a -18 dBFS signal is held within about 1 dB across the range. MIX blends in the dry input.
+- COMPANDER: the encode half of a compander, as Abbey Road used it before the console: a band above (HIGH) or below (LOW)
+  the X-OVER frequency (80 Hz-3 kHz) is compressed by RATIO (1-4) and added back, lifting quiet detail by up to 10 dB.
+  BLEND sets how much is used.
+- PRE / POST EQ: one band each, low shelf, bell or high shelf, +-36 dB, 18 Hz-18 kHz, Q 0.5-10.
+- The curves run 4x oversampled (linear-phase half-band filters) with first-order antiderivative anti-aliasing; latency
+  is 26 samples in every mode and is reported to the host.
+- Measured with tools/saturator_render.cpp: clean path flat within 0.02 dB to 15 kHz; TG at DRIVE 50 gives H3 about
+  -42 dBc at -18 dBFS, REDD H2 about -28 dBc; the worst alias for a 5 kHz tone driven to full crunch is -60 dBc; the
+  compander lifts a quiet band by 10 dB and a loud one by 1 dB; MONO leaves the sides untouched; the limiter holds
+  -0.90 dBFS; bypass is exact. About 4% of one core at 96 kHz stereo.
+- The design has no room for the presets, power and settings in its header strip, so power and settings sit in the
+  header and the preset selector in the empty space under OUTPUT.
+- Presets: Default, Vocal Warmth, Vocal Grit, Drum Bus Crunch, Parallel Smash, Bass Weight, Acoustic Sheen, Mix Bus Glue,
+  Lo-Fi Radio, Snare Crack.
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -171,7 +193,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -183,7 +205,7 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp) and `DoublerRender` (tools/doubler_render.cpp): run each engine over raw audio with any settings.
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp) and `SaturatorRender` (tools/saturator_render.cpp): run each engine over raw audio with any settings.
 - `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` / `UISnapshotExciter` and one per newer plugin (render each interface to PNG).
 
 ## Licences
