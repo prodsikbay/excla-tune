@@ -1,6 +1,6 @@
 // Renders an EXCLA plugin interface to a PNG after feeding it some audio, for visual review.
 // Built once per plugin: UISnapshotTune, UISnapshotEsser (EXCLA_SNAPSHOT_ESSER=1), UISnapshotTwoA (EXCLA_SNAPSHOT_2A=1),
-// UISnapshotSevenSix (EXCLA_SNAPSHOT_76=1).
+// UISnapshotSevenSix (EXCLA_SNAPSHOT_76=1), UISnapshotMB (EXCLA_SNAPSHOT_MB=1).
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
@@ -10,6 +10,8 @@ using Processor = ExclaEsserProcessor;
 using Processor = ExclaTwoAProcessor;
 #elif EXCLA_SNAPSHOT_76
 using Processor = ExclaSevenSixProcessor;
+#elif EXCLA_SNAPSHOT_MB
+using Processor = ExclaMBProcessor;
 #else
 using Processor = ExclaTuneProcessor;
 #endif
@@ -28,7 +30,7 @@ int main (int argc, char** argv)
     juce::MidiBuffer midi;
     juce::Random rng (11);
     double ph = 0;
-   #if EXCLA_SNAPSHOT_ESSER || EXCLA_SNAPSHOT_2A || EXCLA_SNAPSHOT_76
+   #if EXCLA_SNAPSHOT_ESSER || EXCLA_SNAPSHOT_2A || EXCLA_SNAPSHOT_76 || EXCLA_SNAPSHOT_MB
     const double f = 220.0;      // a sung note (with a loud "s" on top for ESSER), so the meters and gain reduction are live
    #else
     const double f = 329.63 * std::pow (2.0, 0.18 / 12.0); // a slightly sharp E4 for the tuner dial
@@ -38,6 +40,9 @@ int main (int argc, char** argv)
     ed->setSize (juce::roundToInt (2048 * 0.55f * scale), juce::roundToInt (768 * 0.55f * scale));
    #elif EXCLA_SNAPSHOT_76
     ed->setSize (juce::roundToInt (2172 * 0.52f * scale), juce::roundToInt (724 * 0.52f * scale));
+   #elif EXCLA_SNAPSHOT_MB
+    ed->setSize (juce::roundToInt (1536 * 0.62f * scale), juce::roundToInt (1024 * 0.62f * scale));
+    if (auto* t = proc.apvts.getParameter ("b3_thresh")) t->setValueNotifyingHost (t->convertTo0to1 (-8.0f)); // as in the design
    #else
     ed->setSize (juce::roundToInt (1200 * scale), juce::roundToInt (800 * scale));
    #endif
@@ -54,7 +59,7 @@ int main (int argc, char** argv)
             const float n = rng.nextFloat() * 2.0f - 1.0f;
             hp1 = 0.55f * (hp1 + n - prevIn); prevIn = n; hp2 = 0.6f * hp2 + 0.4f * hp1;
             v = 0.12f * s + 0.35f * (hp1 - hp2);
-           #elif EXCLA_SNAPSHOT_2A || EXCLA_SNAPSHOT_76
+           #elif EXCLA_SNAPSHOT_2A || EXCLA_SNAPSHOT_76 || EXCLA_SNAPSHOT_MB
             juce::ignoreUnused (rng, hp1, hp2, prevIn);
             v = 0.35f * s;
            #else
