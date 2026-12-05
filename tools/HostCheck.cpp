@@ -96,9 +96,35 @@ int main (int argc, char** argv)
                         for (int i = 0; i < block; ++i) { finite &= std::isfinite (r[i]); peak = juce::jmax (peak, std::abs (r[i])); }
                     }
                 }
-                // the ceiling only catches blow-ups: random automation can legitimately ask for lots of make-up gain
-                check (finite && peak < 64.0f, juce::String (sr) + " Hz " + set.getDescription() + " block " + juce::String (block)
-                                                  + (automate ? " +automation" : "") + " finite, peak " + juce::String (peak, 3));
+                // the ceiling only catches blow-ups: random automation can legitimately ask for lots of gain (an EQ with every
+                // band boosted), so after it the parameters go back to their defaults and the plugin must come back to normal
+                juce::String note;
+                bool recovered = false;
+                if (automate)
+                {
+                    for (auto* p : params) if (! p->getName (64).startsWith ("MIDI CC")) p->setValue (p->getDefaultValue());
+                    float after = 0.0f; bool afterFinite = true;
+                    const int n = source.getNumSamples();
+                    for (int pos = 0; pos + block <= n; pos += block)
+                    {
+                        for (int c = 0; c < ch; ++c) buf.copyFrom (c, 0, source, 0, pos, block);
+                        midi.clear();
+                        inst->processBlock (buf, midi);
+                        for (int c = 0; c < ch; ++c)
+                        {
+                            const float* r = buf.getReadPointer (c);
+                            for (int i = 0; i < block; ++i)
+                            {
+                                afterFinite &= std::isfinite (r[i]);
+                                if (pos > n / 2) after = juce::jmax (after, std::abs (r[i]));
+                            }
+                        }
+                    }
+                    recovered = afterFinite && after < 64.0f;
+                    if (peak >= 64.0f) note = ", back to " + juce::String (after, 3) + " at the defaults";
+                }
+                check (finite && (peak < 64.0f || recovered), juce::String (sr) + " Hz " + set.getDescription() + " block " + juce::String (block)
+                                                  + (automate ? " +automation" : "") + " finite, peak " + juce::String (peak, 3) + note);
             }
         }
 
