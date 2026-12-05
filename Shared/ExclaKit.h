@@ -18,6 +18,7 @@ struct KnobLook
     float pointerWidth = 0.0f; // 0 = automatic
     float pointerFrom = 0.22f, pointerTo = 0.84f; // pointer span as a share of the disc radius
     float ringScale = 0.90f;   // value arc radius as a share of the half size
+    float arcWidth = 0.0f;     // value arc stroke (0 = automatic)
     juce::Colour pointer = col::ink;
     juce::Colour track { 0xffdfe2e6 };
 };
@@ -78,7 +79,7 @@ inline void knobBody (juce::Graphics& g, juce::Point<float> c, float r, bool bru
 inline void knobArc (juce::Graphics& g, juce::Point<float> c, float half, float av, const KnobLook& look)
 {
     const float ringR = half * look.ringScale;
-    const float stroke = juce::jmax (3.0f, half * 0.085f);
+    const float stroke = look.arcWidth > 0.0f ? look.arcWidth : juce::jmax (3.0f, half * 0.085f);
     juce::Path track; track.addCentredArc (c.x, c.y, ringR, ringR, 0, look.a0, look.a1, true);
     g.setColour (look.track); g.strokePath (track, { stroke, juce::PathStrokeType::curved, juce::PathStrokeType::rounded });
     const float from = look.fromCentre ? 0.5f * (look.a0 + look.a1) : look.a0;
