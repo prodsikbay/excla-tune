@@ -775,7 +775,8 @@ void ExclaEQEditor::BareValue::mouseDoubleClick (const juce::MouseEvent&)
     editor->selectAll();
     editor->onReturnKey = [this] { commit(); };
     editor->onFocusLost = [this] { commit(); };
-    editor->onEscapeKey = [this] { juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<BareValue> (this)] { if (safe != nullptr) { safe->editor.reset(); safe->repaint(); } }); };
+    // (the SafePointer is made here, outside the inner lambda: MSVC mis-reads 'this' in a nested init-capture)
+    editor->onEscapeKey = [safe = juce::Component::SafePointer<BareValue> (this)] { juce::MessageManager::callAsync ([safe] { if (safe != nullptr) { safe->editor.reset(); safe->repaint(); } }); };
     addAndMakeVisible (*editor);
     editor->setBounds (getLocalBounds().reduced (2));
     editor->grabKeyboardFocus();
