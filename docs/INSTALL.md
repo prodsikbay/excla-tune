@@ -4,7 +4,7 @@ Every EXCLA AUDIO plugin installs together: EXCLA TUNE (pitch correction), EXCLA
 compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCITER (vintage aural exciter), EXCLA EQP1A
 (program equalizer), EXCLA CHANNEL (channel strip), EXCLA DOUBLER (doubler), EXCLA SATURATOR (console saturation), EXCLA MOVEMENT
 (AM / FM / rotation modulator), EXCLA TAPE (tape machine), EXCLA PLATES (plate reverb), EXCLA NICE VOX (vocal smoother), EXCLA DELAY
-(tempo delay), EXCLA FLANGER (tape flanger) and the newer ones as
+(tempo delay), EXCLA FLANGER (tape flanger), EXCLA NS1 (noise suppressor) and the newer ones as
 they arrive.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
@@ -20,7 +20,7 @@ they arrive.
 ### Logic Pro
 - Restart Logic. It checks new plugins on launch.
 - Each plugin: click an **Audio FX** slot → **Audio Units → EXCLA AUDIO →** the plugin (EXCLA TUNE, EXCLA ESSER,
-  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT, EXCLA TAPE, EXCLA PLATES, EXCLA NICE VOX, EXCLA DELAY, EXCLA FLANGER ...). EXCLA TUNE goes on a vocal track.
+  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT, EXCLA TAPE, EXCLA PLATES, EXCLA NICE VOX, EXCLA DELAY, EXCLA FLANGER, EXCLA NS1 ...). EXCLA TUNE goes on a vocal track.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -144,3 +144,8 @@ they arrive.
 - The default is a slow tape flange. For the classic jet, click the **Mix** phase button (with **Tape** on): the sweep
   cancels as it passes through zero. **Feedback** sharpens it; its phase button makes it metallic.
 - **Sync** (H) locks the sweep to your session; **Stop** freezes it for a fixed comb. **Stereo** widens it.
+
+### EXCLA NS1
+- Put it first on the track (before compression) and raise the fader until the hiss, hum or room noise drops away;
+  30-50 cleans most vocals. The meter shows how much is being removed.
+- It learns the noise as it goes: give it a moment of noise or the first pause before judging. At 0 it does nothing.
