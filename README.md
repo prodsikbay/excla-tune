@@ -6,6 +6,7 @@
 - **EXCLA 76** (SevenSix/Source/): FET compressor modelled on the 1176 (Bluey and Blacky revisions), as the Waves CLA-76 presents it.
 - **EXCLA MB** (MB/Source/): six-band dynamics in the spirit of the Waves C6 multiband compressor and FabFilter Pro-MB.
 - **EXCLA EXCITER** (Exciter/Source/): vintage aural exciter modelled on the Aphex Aural Exciter, as the Waves Aphex Vintage Aural Exciter presents it.
+- **EXCLA EQP1A** (EQP1A/Source/): passive program equalizer modelled on the Pultec EQP-1A, as the Waves PuigTec EQP-1A presents it.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -83,6 +84,19 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - Presets: Default, Vocal Air, Vocal Presence, Acoustic Sparkle, Drum Overheads, Snare Crack, Bass Definition,
   Mix Sheen, Vintage Edge, Aux Send (AX).
 
+## EXCLA EQP1A
+- The original's controls: low **BOOST** and **ATTEN** (0-10) at **LOW FREQUENCY** 20 / 30 / 60 / 100 Hz; high **BOOST**
+  (0-10) at **HIGH FREQUENCY** 3 / 4 / 5 / 8 / 10 / 12 / 16 kHz with **BANDWIDTH** (sharp to broad); high **ATTEN** (0-10)
+  at **ATTEN SEL** 5 / 10 / 20 kHz; **IN**; **MAINS** Off / 50 / 60 Hz (hum and hiss); **GAIN** +-18 dB; output VU.
+- Low boost is a resonant shelf and low atten a gentler shelf that reaches higher, so together they give the Pultec
+  curve: at 60 Hz with both at 10, +3.3 dB at 60 Hz and -3.7 dB at 200 Hz (at 5 / 5: +1.5 and -1.8 dB).
+- Measured with tools/eqp1a_render.cpp: low boost 10 = +14 dB, low atten 10 = -16 dB at 20 Hz (60 Hz setting), high
+  boost 10 = +16 dB, high atten 10 = -15 dB (5 kHz shelf); the network adds +0.6 dB at 16 kHz like the original; the
+  tube stage gives a 2nd harmonic at -50 dBc (-6 dBFS); mains hum and hiss -88 dBFS RMS. Under 1% of one core at
+  96 kHz stereo. Zero latency.
+- Presets: Default (flat), Kick Trick, Bass Weight, Low-End Tighten, Vocal Air, Vocal Presence, Snare Crack,
+  Acoustic Sparkle, Mix Bus Sheen, Dark and Warm.
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -124,7 +138,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -136,7 +150,7 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp) and `ExciterRender` (tools/exciter_render.cpp): run each engine over raw audio with any settings.
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp) and `EQP1ARender` (tools/eqp1a_render.cpp): run each engine over raw audio with any settings.
 - `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` / `UISnapshotExciter` and one per newer plugin (render each interface to PNG).
 
 ## Licences
