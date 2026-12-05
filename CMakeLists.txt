@@ -3,8 +3,8 @@ cmake_minimum_required(VERSION 3.22)
 # macOS: build for Apple Silicon and Intel, running on macOS 11 and later
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
-# EXCLA AUDIO plugins: EXCLA TUNE, EXCLA ESSER, EXCLA 2A, EXCLA 76 and EXCLA MB, sharing one brand (Shared/) and one font set
-project(EXCLA_AUDIO VERSION 1.4.0 LANGUAGES C CXX)
+# EXCLA AUDIO plugins (EXCLA TUNE, ESSER, 2A, 76, MB, EXCITER ...), sharing one brand (Shared/) and one font set
+project(EXCLA_AUDIO VERSION 1.5.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -208,6 +208,40 @@ target_include_directories(ExclaMB PRIVATE MB/Source)
 excla_configure(ExclaMB)
 
 #==============================================================================
+# Newer plugins share one set of options: excla_plugin(<target> <folder> <name> <code> <description> <VST3 category>)
+set(EXCLA_PLUGINS_GENERIC "")
+function(excla_plugin target dir name code desc category)
+    string(TOLOWER ${target} bundle)
+    juce_add_plugin(${target}
+        VERSION 1.0.0
+        PRODUCT_NAME "${name}"
+        PLUGIN_NAME "${name}"
+        DESCRIPTION "${desc}"
+        COMPANY_NAME "EXCLA AUDIO"
+        COMPANY_WEBSITE "https://excla-music.myshopify.com"
+        BUNDLE_ID com.exclaaudio.${bundle}
+        PLUGIN_MANUFACTURER_CODE Excl
+        PLUGIN_CODE ${code}
+        FORMATS ${EXCLA_FORMATS}
+        IS_SYNTH FALSE
+        NEEDS_MIDI_INPUT FALSE
+        NEEDS_MIDI_OUTPUT FALSE
+        IS_MIDI_EFFECT FALSE
+        EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+        COPY_PLUGIN_AFTER_BUILD FALSE
+        AU_MAIN_TYPE kAudioUnitType_Effect
+        VST3_CATEGORIES Fx ${category})
+    juce_generate_juce_header(${target})
+    target_sources(${target} PRIVATE ${dir}/Source/PluginProcessor.cpp ${dir}/Source/PluginEditor.cpp)
+    target_include_directories(${target} PRIVATE ${dir}/Source)
+    excla_configure(${target})
+    set(EXCLA_PLUGINS_GENERIC ${EXCLA_PLUGINS_GENERIC} "${dir}|${name}" PARENT_SCOPE)
+endfunction()
+
+# EXCLA EXCITER: vintage aural exciter (Aphex Vintage Aural Exciter style)
+excla_plugin(ExclaExciter Exciter "EXCLA EXCITER" Xexc "Vintage aural exciter" Distortion)
+
+#==============================================================================
 # Offline engine test tools (no JUCE)
 add_executable(EngineRender tools/render.cpp)
 target_include_directories(EngineRender PRIVATE Source)
@@ -215,6 +249,7 @@ add_executable(EsserRender tools/esser_render.cpp)
 add_executable(TwoARender tools/twoa_render.cpp)
 add_executable(SevenSixRender tools/sevensix_render.cpp)
 add_executable(MBRender tools/mb_render.cpp)
+add_executable(ExciterRender tools/exciter_render.cpp)
 
 # ---- developer tools (off by default): plugin host stress test and interface snapshots
 option(EXCLA_DEV_TOOLS "Build HostCheck and the UI snapshot tools" OFF)
@@ -258,5 +293,19 @@ if(EXCLA_DEV_TOOLS)
         target_compile_definitions(UISnapshot${p} PRIVATE JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
             JucePlugin_Name="${pname}" JucePlugin_VersionString="${pver}")
         target_link_libraries(UISnapshot${p} PRIVATE ExclaFonts juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+    endforeach()
+
+    # newer plugins: one snapshot tool each, named after the folder (UISnapshotExciter ...)
+    foreach(entry ${EXCLA_PLUGINS_GENERIC})
+        string(REPLACE "|" ";" parts "${entry}")
+        list(GET parts 0 dir)
+        list(GET parts 1 pname)
+        juce_add_console_app(UISnapshot${dir} PRODUCT_NAME "UISnapshot${dir}")
+        juce_generate_juce_header(UISnapshot${dir})
+        target_sources(UISnapshot${dir} PRIVATE tools/UISnapshot.cpp ${dir}/Source/PluginProcessor.cpp ${dir}/Source/PluginEditor.cpp)
+        target_include_directories(UISnapshot${dir} PRIVATE ${dir}/Source Shared)
+        target_compile_definitions(UISnapshot${dir} PRIVATE EXCLA_SNAPSHOT_GENERIC=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+            JucePlugin_Name="${pname}" JucePlugin_VersionString="1.0.0")
+        target_link_libraries(UISnapshot${dir} PRIVATE ExclaFonts juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
     endforeach()
 endif()
