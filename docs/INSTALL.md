@@ -1,8 +1,8 @@
 # Installing EXCLA AUDIO plugins
 
 Every EXCLA AUDIO plugin installs together: EXCLA TUNE (pitch correction), EXCLA ESSER (de-esser), EXCLA 2A (opto
-compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCITER (vintage aural exciter) and the
-newer ones as they arrive.
+compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCITER (vintage aural exciter), EXCLA EQP1A
+(program equalizer) and the newer ones as they arrive.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
 
@@ -17,7 +17,7 @@ newer ones as they arrive.
 ### Logic Pro
 - Restart Logic. It checks new plugins on launch.
 - Each plugin: click an **Audio FX** slot → **Audio Units → EXCLA AUDIO →** the plugin (EXCLA TUNE, EXCLA ESSER,
-  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER ...). EXCLA TUNE goes on a vocal track.
+  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A ...). EXCLA TUNE goes on a vocal track.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -74,3 +74,10 @@ newer ones as they arrive.
 - **INPUT** drives the harmonics; use **OUTPUT** to match the bypassed level (click the power button to compare).
 - For parallel use, put it on an aux, set **MODE** to **AX** and blend the return.
 - **ANALOG** 50 / 60 Hz adds the hardware's hiss and hum; **MAINS** sets how much (OFF to ORIG).
+
+### EXCLA EQP1A
+- Low end: pick **LOW FREQUENCY** (60 Hz for kick and bass, 30 Hz for sub), add **BOOST**, then bring in **ATTEN** to
+  tighten the area just above. Boost and atten together is the classic Pultec trick.
+- Top end: pick **HIGH FREQUENCY** (8-12 kHz for air, 3-5 kHz for presence), add **BOOST** and set **BANDWIDTH**
+  (broad is smoother). **ATTEN** with **ATTEN SEL** softens harsh or bright tracks.
+- **IN** compares the EQ in and out; **GAIN** matches the level.
