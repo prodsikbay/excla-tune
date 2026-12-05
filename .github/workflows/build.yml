@@ -37,6 +37,7 @@ jobs:
           - { target: ExclaDoubler, name: "EXCLA DOUBLER", type: aufx, sub: Xdbl }
           - { target: ExclaSaturator, name: "EXCLA SATURATOR", type: aufx, sub: Xsat }
           - { target: ExclaMovement, name: "EXCLA MOVEMENT", type: aufx, sub: Xmov }
+          - { target: ExclaTape, name: "EXCLA TAPE", type: aufx, sub: Xtap }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
@@ -207,6 +208,7 @@ jobs:
           - { target: ExclaDoubler, name: "EXCLA DOUBLER" }
           - { target: ExclaSaturator, name: "EXCLA SATURATOR" }
           - { target: ExclaMovement, name: "EXCLA MOVEMENT" }
+          - { target: ExclaTape, name: "EXCLA TAPE" }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
