@@ -681,6 +681,8 @@ class PillToggle final : public juce::Component, public juce::SettableTooltipCli
 {
 public:
     explicit PillToggle (juce::RangedAudioParameter& p) : att (p, [this] (float v) { on = v > 0.5f; repaint(); }) { att.sendInitialUpdate(); }
+    juce::String onText, offText;   // optional words on the track ("ON" / "OFF")
+    float textPx = 0.0f;            // 0 = from the height
     void paint (juce::Graphics& g) override
     {
         const auto r = getLocalBounds().toFloat().reduced (1.5f);
@@ -698,6 +700,11 @@ public:
         g.setColour (col::border); g.strokePath (p, juce::PathStrokeType (1.0f));
         const float d = r.getHeight() - 2.0f;
         const auto k = juce::Rectangle<float> (on ? r.getRight() - d - 1.0f : r.getX() + 1.0f, r.getY() + 1.0f, d, d);
+        if ((on ? onText : offText).isNotEmpty())
+        {
+            const auto area = on ? r.withRight (k.getX()) : r.withLeft (k.getRight());
+            draw::text (g, on ? onText : offText, area, Fonts::inter (textPx > 0.0f ? textPx : r.getHeight() * 0.55f, 700), on ? col::ink : col::inkMuted);
+        }
         juce::DropShadow (juce::Colours::black.withAlpha (0.25f), 4, { 0, 1 }).drawForRectangle (g, k.toNearestInt());
         g.setGradientFill (juce::ColourGradient (juce::Colours::white, k.getX(), k.getY(), juce::Colour (0xffd5d9dd), k.getRight(), k.getBottom(), false));
         g.fillEllipse (k);
@@ -721,6 +728,8 @@ public:
         setSliderSnapsToMousePosition (false);   // drags move the cap from where it is
     }
     float slotX = 0.5f;           // slot position as a share of the width
+    float slotWidth = 9.0f;
+    bool litBelow = false;        // fill the slot below the cap with lime (a level-style fader)
     float capW = 52.0f, capH = 104.0f;
     float topPad = 0.0f, bottomPad = 0.0f;   // travel insets (the cap centre runs from topPad to height - bottomPad)
 
@@ -729,11 +738,19 @@ public:
     {
         const auto r = getLocalBounds().toFloat();
         const float x = r.getWidth() * slotX;
-        const auto slot = juce::Rectangle<float> (x - 4.5f, topPad - 14.0f, 9.0f, r.getHeight() - topPad - bottomPad + 28.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.8f)); g.fillRoundedRectangle (slot.expanded (2.0f), 6.0f);
+        const float sw = slotWidth;
+        const auto slot = juce::Rectangle<float> (x - sw * 0.5f, topPad - 14.0f, sw, r.getHeight() - topPad - bottomPad + 28.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.8f)); g.fillRoundedRectangle (slot.expanded (2.0f), sw * 0.5f + 1.5f);
         g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2a2d31), slot.getX(), 0, juce::Colour (0xff111214), slot.getRight(), 0, false));
-        g.fillRoundedRectangle (slot, 4.5f);
+        g.fillRoundedRectangle (slot, sw * 0.5f);
         const float y = yForProportion ((float) valueToProportionOfLength (getValue()));
+        if (litBelow && y < slot.getBottom() - sw)
+        {
+            const auto lit = juce::Rectangle<float> (slot.getX() + 2.5f, y, slot.getWidth() - 5.0f, slot.getBottom() - 3.0f - y);
+            g.setColour (col::glow.withAlpha (0.35f)); g.fillRoundedRectangle (lit.expanded (2.0f, 0.0f), sw * 0.5f);
+            g.setGradientFill (juce::ColourGradient (col::limeHi, lit.getX(), 0, col::lime, lit.getRight(), 0, false));
+            g.fillRoundedRectangle (lit, sw * 0.5f - 2.0f);
+        }
         const auto cap = juce::Rectangle<float> (x - capW * 0.5f, y - capH * 0.5f, capW, capH);
         juce::Path p; p.addRoundedRectangle (cap, 8.0f);
         juce::DropShadow (juce::Colours::black.withAlpha (0.35f), 10, { 0, 4 }).drawForPath (g, p);
@@ -826,6 +843,7 @@ struct VUStyle
     juce::Point<float> arcCentre, pivot;  // centre of the scale arc and the needle pivot
     float radius = 200.0f, halfAngle = 0.62f;
     juce::Colour hot = col::lime;         // +1..+3 zone and labels
+    bool hotLabels = true;                // draw the +1..+3 numbers and ticks in the hot colour
     bool thickHot = true;                 // a thick bar under the hot zone
     bool darkBezel = false;
     bool cornerVU = true;                 // "VU" in both top corners
@@ -975,7 +993,7 @@ private:
             if (! *m.label && ! style.minusTwoTick) continue;
             const char* label = (! *m.label && style.minusTwoLabel) ? "-2" : m.label;
             const float p = positionFor (m.db);
-            const auto c = m.db > 0.01f ? style.hot : col::ink;
+            const auto c = m.db > 0.01f && style.hotLabels ? style.hot : col::ink;
             g.setColour (c);
             g.drawLine ({ scalePoint (p, style.radius - 1.0f), scalePoint (p, style.radius + 14.0f) }, 2.2f);
             if (*label)
