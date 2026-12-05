@@ -21,6 +21,7 @@
 - **EXCLA VOCAL RIDER** (VocalRider/Source/): automatic vocal gain rider in the spirit of the Waves Vocal Rider.
 - **EXCLA EQ** (EQ/Source/): six band parametric equalizer in the spirit of the FabFilter Pro-Q 4.
 - **EXCLA LIMITER** (Limiter/Source/): true peak lookahead limiter in the spirit of the FabFilter Pro-L 2.
+- **EXCLA AIR** (Air/Source/): dynamic high frequency processor in the spirit of the Slate Digital Fresh Air.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -363,6 +364,28 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
   default settings (TRUE PEAK, 2x inside), 12 % at 8x.
 - Presets: Default, Streaming -14, Loud Master, Transparent, Punchy Beat, Vocal Catch, Bus Glue, Club Loud, Safe Broadcast,
   Clean 2x.
+
+## EXCLA AIR
+- Two bands are added in parallel to the untouched signal. MID AIR (0-100) adds a wide presence band around 4.8 kHz (a
+  bell, up to +6 dB); HIGH AIR (0-100) adds the difference between a +8.3 dB high shelf at 10 kHz and the input, so any
+  share of it is still a smooth shelf (up to +8 dB at 16 kHz). Nothing is ever cut.
+- Dynamic: each added band runs through a 3:1 soft-knee compressor with a low threshold (-38 / -42 dBFS band level), so
+  quiet detail gets the full lift and loud, bright parts (sibilance, cymbals) get much less. One detector per band for
+  both channels, so the image stays put.
+- Harmonic: the band under each one (2.4 kHz for MID, 4 to 10 kHz for HIGH) is squared and normalised by its own peak
+  (a pure second harmonic that follows the level and can never spike), and the octave above is added with the band. The
+  squarer's input is band-limited under a quarter of the sample rate, so the harmonics stay under Nyquist.
+- LINK moves the two knobs together (each keeps its distance). TRIM -12 to +12 dB. POWER (bottom left, and the header)
+  is a true bypass after a 20 ms crossfade. No latency.
+- AIR meter: the output level in dBFS on an arc (-Inf, -96, -48, -24, -12, -6, -3, +): RMS (300 ms) lights the arc and
+  rides it as a ball, the peak is a bright line, the end turns red over 0 dBFS.
+- Measured with tools/air_render.cpp: bit-exact at 0 / 0; at -50 dBFS MID AIR 100 gives +6.0 dB at 5 kHz, +1.1 dB at
+  1 kHz, 0.0 at 100 Hz; HIGH AIR 100 gives +8.0 dB at 16 kHz, +6.1 at 12 kHz, +0.35 at 5 kHz, 0.0 at 1 kHz; at -10 dBFS
+  the lifts fall to about +1 dB; second harmonics at -17 dB (MID) and -15 dB (HIGH) against the tone; a 14 kHz tone at
+  44.1 kHz folds nothing above -75 dB; a full-scale click out of silence stays at 1.36; random automation at 44.1 to
+  192 kHz stays finite; about 0.9 % of one core.
+- Presets: Default, Vocal Air, Vocal Presence, Rap Vocal, Bright Mix, Master Sheen, Drum Snap, Acoustic, Pads and Keys,
+  Max Air.
 
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
