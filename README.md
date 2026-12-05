@@ -5,6 +5,7 @@
 - **EXCLA 2A** (TwoA/Source/): opto compressor modelled on the Teletronix LA-2A, as the Waves CLA-2A presents it.
 - **EXCLA 76** (SevenSix/Source/): FET compressor modelled on the 1176 (Bluey and Blacky revisions), as the Waves CLA-76 presents it.
 - **EXCLA MB** (MB/Source/): six-band dynamics in the spirit of the Waves C6 multiband compressor and FabFilter Pro-MB.
+- **EXCLA EXCITER** (Exciter/Source/): vintage aural exciter modelled on the Aphex Aural Exciter, as the Waves Aphex Vintage Aural Exciter presents it.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -69,6 +70,19 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - Presets (the preset bar): Default, Master Glue, Mix Bus Control, Vocal Smoother, De-Esser, Bass Tamer, Drum Punch,
   Harshness Control.
 
+## EXCLA EXCITER
+- The original's controls: **MODE** BP (the hardware bypass: the tube stage's colour only), MIX1, MIX2 and AX (the
+  processed signal alone, for an aux return), **AX MIX** 0-10, **INPUT** and **OUTPUT** (+-18 dB), **METER** In / Out / AX
+  (0 VU = -18 dBFS), and the analog noise floor: **ANALOG** Off / 50 Hz / 60 Hz hum with hiss, **MAINS** OFF to ORIG.
+- Inside: a 3rd-order highpass at 3 kHz feeds a harmonics generator (2nd and 3rd harmonics that follow the level, so
+  they stay in proportion), mixed back in phase (MIX1) or against the dry signal (MIX2, the original's phase mix).
+- Measured with tools/exciter_render.cpp: MIX1 at 6 lifts 6-12 kHz by 2.5-3.4 dB with harmonics around -24 dBc;
+  MIX2 is subtle at 3, dips the top (-6 dB at 12 kHz) around 5.85 and lifts 3-16 kHz by 8-11 dB at 10; BP is flat
+  within 0.1 dB with the 2nd harmonic at -56 dBc (-18 dBFS); hiss + hum at ORIG is -82 dBFS RMS. Under 1% of one
+  core at 96 kHz stereo. Zero latency.
+- Presets: Default, Vocal Air, Vocal Presence, Acoustic Sparkle, Drum Overheads, Snare Crack, Bass Definition,
+  Mix Sheen, Vintage Edge, Aux Send (AX).
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -110,7 +124,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -122,8 +136,8 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp) and `MBRender` (tools/mb_render.cpp): run each engine over raw audio with any settings.
-- `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` (render each interface to PNG).
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp) and `ExciterRender` (tools/exciter_render.cpp): run each engine over raw audio with any settings.
+- `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` / `UISnapshotExciter` and one per newer plugin (render each interface to PNG).
 
 ## Licences
 - JUCE 9 under the JUCE licence (Starter tier is free below US$20k annual revenue; check the current EULA before selling).
