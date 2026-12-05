@@ -11,6 +11,7 @@
 - **EXCLA DOUBLER** (Doubler/Source/): two-voice doubler in the spirit of the Waves Doubler 2.
 - **EXCLA SATURATOR** (Saturator/Source/): console saturation in the spirit of the Waves Abbey Road Saturator.
 - **EXCLA MOVEMENT** (Movement/Source/): AM / FM / rotation modulator in the spirit of the Waves MondoMod.
+- **EXCLA TAPE** (Tape/Source/): 1960s four-track tape machine and tape echo in the spirit of the Waves / Abbey Road J37.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -170,6 +171,29 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - Presets: Default, Slow Swirl, Vintage Tremolo, Wide Vibrato, Rotary Speaker, Chopper, Auto-Pan 8ths, Seasick,
   Underwater, Ring Mod.
 
+## EXCLA TAPE
+- Record: INPUT -> pre-emphasis -> tape saturation (4x oversampled) -> de-emphasis. Playback: wow and flutter, the
+  repro head (head bump, low-end roll-off, top-end loss), hiss, OUTPUT, then the tape echo.
+- FORMULA: 888 (early 60s: saturates first, grainiest, darkest), 811, 815 (70s: cleanest, flattest; the default).
+  SPEED 15 / 7.5 ips (7.5 moves the head bump from about 55 Hz to 32 Hz, loses top end and saturates sooner).
+  BIAS NOM / +3 / +5 (over-bias: duller, less distortion). SAT 0-30 drives the tape harder with the level matched at
+  0 VU. LEVEL: drag the IN / OUT bars (-18 to +18 dB); with the link on they move in opposite directions.
+- WOW / FLUTTER: DEPTH -50 is off, 0 the machine's reference amount, +50 sixteen times it; RATE 0.25x to 4x.
+  NOISE adds hiss, -24 to +24 dB around the formula's own level (off by default). TRACKS 2, 3 or both (2 + 3: one
+  each side, a slightly wider image).
+- DELAY: a tape echo from the playback, 1-2000 ms or synced to the host tempo (1/32T to 1/1). SLAP is a single repeat
+  (LEVEL -40 to 0 dB), FDBK repeats with LEVEL as the feedback. HP / LP filter the echo. INSRT adds the echo to the
+  tape; SEND/RETURN outputs the echo alone.
+- Latency: the oversampler plus the wow / flutter centre delay (341 samples, 7.1 ms, at 48 kHz), reported to the host.
+- Measured with tools/tape_render.cpp: 815 at 15 ips is flat within 0.1 dB from 1 to 10 kHz at -30 dBFS with a
+  +1.3 dB head bump at 55 Hz; 888 is 1.8 dB down at 10 kHz, +5 bias 2.6 dB down at 12 kHz, 811 at 7.5 ips 3.7 dB
+  down at 10 kHz; third harmonic at 1 kHz: -42 dBc at 0 VU, -28 dBc 8 dB over (888: -23 dBc); reference wow and
+  flutter swings a 1 kHz tone by 1.4 Hz; hiss -65 dBFS RMS at NOISE 0; the slap lands within a sample of the set
+  time; feedback repeats decay by the set amount; bypass is exact. About 4% of one core at 96 kHz stereo.
+- The design's transport is drawn in code, so the reels turn while the host plays (faster at 15 ips).
+- Presets: Default, Vocal Tape, Sixties Slap, Warm Bus, Drum Crush, Bass Weight, Lo-Fi 888, Worn Tape, Dub Echo,
+  Clean Glue.
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -211,7 +235,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -223,7 +247,7 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp) and `MovementRender` (tools/movement_render.cpp): run each engine over raw audio with any settings.
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp) and `TapeRender` (tools/tape_render.cpp): run each engine over raw audio with any settings.
 - `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` / `UISnapshotExciter` and one per newer plugin (render each interface to PNG).
 
 ## Licences
