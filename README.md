@@ -4,6 +4,7 @@
 - **EXCLA ESSER** (Esser/Source/): de-esser modelled on the classic Waves DeEsser.
 - **EXCLA 2A** (TwoA/Source/): opto compressor modelled on the Teletronix LA-2A, as the Waves CLA-2A presents it.
 - **EXCLA 76** (SevenSix/Source/): FET compressor modelled on the 1176 (Bluey and Blacky revisions), as the Waves CLA-76 presents it.
+- **EXCLA MB** (MB/Source/): six-band dynamics in the spirit of the Waves C6 multiband compressor and FabFilter Pro-MB.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -52,6 +53,22 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - Presets (click the EXCLA 76 header): Default (the CLA-76's), Vocal Presence, Vocal Aggressive, Bass Control, Snare Punch,
   Room Smash (All), Parallel Drums (All), Peak Limiter, Bluey Grit.
 
+## EXCLA MB
+- Six bands, each a dynamic EQ section: a low shelf, four bells and a high shelf, each with **Freq** and **Q**. A band only
+  acts on its own region, and a band that isn't moving is exactly transparent (no crossover colouring), like Pro-MB's
+  dynamic-phase bands and the C6's floating bands.
+- Per band, the C6's controls: **Thresh** (the band's own level where it starts), **Range** (the most it can move: negative
+  compresses, positive expands upward, 0 is a static EQ), **Attack**, **Release**, **Gain** (drag the band's dot in the
+  display), **S** (solo), **BYP** (bypass) and a power switch. Below the range limit the slope is 4:1.
+- Global: **Mode** Multiband (each band listens to its own region, the C6's Split) or Wideband (every band listens to the
+  whole signal, the C6's Wide), **Detect** RMS or Peak, **Knee** 0 (hard) to 1 (24 dB soft), **Output**, **Mix**, and
+  global **Threshold / Gain / Range / Attack / Release** that move every band together, keeping their differences.
+- Measured with tools/mb_render.cpp: bit-exact output while no band is moving; band shapes match the drawn curves to
+  0.01 dB; a 1 kHz band at -12 dB range leaves 100 Hz within 0.2 dB; attack reaches 63% in the set time; about 2% of
+  one CPU core at 48 kHz (stereo, six bands working). Zero latency.
+- Presets (the preset bar): Default, Master Glue, Mix Bus Control, Vocal Smoother, De-Esser, Bass Tamer, Drum Punch,
+  Harshness Control.
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -93,7 +110,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -105,8 +122,8 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp) and `SevenSixRender` (tools/sevensix_render.cpp): run each engine over raw audio with any settings.
-- `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` (render each interface to PNG).
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp) and `MBRender` (tools/mb_render.cpp): run each engine over raw audio with any settings.
+- `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` (render each interface to PNG).
 
 ## Licences
 - JUCE 9 under the JUCE licence (Starter tier is free below US$20k annual revenue; check the current EULA before selling).
