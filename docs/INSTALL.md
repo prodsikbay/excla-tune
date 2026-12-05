@@ -3,7 +3,7 @@
 Every EXCLA AUDIO plugin installs together: EXCLA TUNE (pitch correction), EXCLA ESSER (de-esser), EXCLA 2A (opto
 compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCITER (vintage aural exciter), EXCLA EQP1A
 (program equalizer), EXCLA CHANNEL (channel strip), EXCLA DOUBLER (doubler), EXCLA SATURATOR (console saturation), EXCLA MOVEMENT
-(AM / FM / rotation modulator), EXCLA TAPE (tape machine), EXCLA PLATES (plate reverb) and the newer ones as
+(AM / FM / rotation modulator), EXCLA TAPE (tape machine), EXCLA PLATES (plate reverb), EXCLA NICE VOX (vocal smoother) and the newer ones as
 they arrive.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
@@ -19,7 +19,7 @@ they arrive.
 ### Logic Pro
 - Restart Logic. It checks new plugins on launch.
 - Each plugin: click an **Audio FX** slot → **Audio Units → EXCLA AUDIO →** the plugin (EXCLA TUNE, EXCLA ESSER,
-  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT, EXCLA TAPE, EXCLA PLATES ...). EXCLA TUNE goes on a vocal track.
+  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT, EXCLA TAPE, EXCLA PLATES, EXCLA NICE VOX ...). EXCLA TUNE goes on a vocal track.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -126,3 +126,9 @@ they arrive.
 - Best on an aux (bus) track: it starts 100 % wet. On a vocal or drum track directly, lower **DRY/WET** to 20-30 %.
 - Pick a plate (**A** big and bright, **B** warmer, **C** short, **D** airy) and set the length with **DAMPER** or + / -.
 - **PREDELAY** 20-60 ms keeps a vocal clear; **BASS CUT** 1-2 stops the plate getting muddy.
+
+### EXCLA NICE VOX
+- Put it on a lead vocal and pick **Male** or **Female**. The defaults already smooth gently; turn **Mid** up for a
+  harsh or honky voice, **High** for sibilance, **Low** for boom.
+- Click the headphones in a knob to hear that band alone, or **Δ** to hear only what is being removed.
+- **Dyn** levels the vocal smoothly after the smoothing (0 = off).
