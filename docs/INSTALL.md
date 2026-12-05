@@ -3,7 +3,8 @@
 Every EXCLA AUDIO plugin installs together: EXCLA TUNE (pitch correction), EXCLA ESSER (de-esser), EXCLA 2A (opto
 compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCITER (vintage aural exciter), EXCLA EQP1A
 (program equalizer), EXCLA CHANNEL (channel strip), EXCLA DOUBLER (doubler), EXCLA SATURATOR (console saturation), EXCLA MOVEMENT
-(AM / FM / rotation modulator), EXCLA TAPE (tape machine), EXCLA PLATES (plate reverb), EXCLA NICE VOX (vocal smoother) and the newer ones as
+(AM / FM / rotation modulator), EXCLA TAPE (tape machine), EXCLA PLATES (plate reverb), EXCLA NICE VOX (vocal smoother), EXCLA DELAY
+(tempo delay) and the newer ones as
 they arrive.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
@@ -19,7 +20,7 @@ they arrive.
 ### Logic Pro
 - Restart Logic. It checks new plugins on launch.
 - Each plugin: click an **Audio FX** slot → **Audio Units → EXCLA AUDIO →** the plugin (EXCLA TUNE, EXCLA ESSER,
-  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT, EXCLA TAPE, EXCLA PLATES, EXCLA NICE VOX ...). EXCLA TUNE goes on a vocal track.
+  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT, EXCLA TAPE, EXCLA PLATES, EXCLA NICE VOX, EXCLA DELAY ...). EXCLA TUNE goes on a vocal track.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -132,3 +133,9 @@ they arrive.
   harsh or honky voice, **High** for sibilance, **Low** for boom.
 - Click the headphones in a knob to hear that band alone, or **Δ** to hear only what is being removed.
 - **Dyn** levels the vocal smoothly after the smoothing (0 = off).
+
+### EXCLA DELAY
+- It follows your session's tempo (**HOST**). Pick the note value with the **DELAY** knob or by clicking the note on the
+  display; **MS** gives a free time instead, **BPM** a tempo of your own (drag the number or **TAP** the beat).
+- On a vocal insert start around 20-30 % **DRY / WET**; **HIPASS** 150 Hz and **LOPASS** 6-8 kHz keep the echoes behind the voice.
+- **PING PONG** bounces the echoes left and right; **ANALOG** and **LOFI** colour them; **FEEDBACK** past 180 % runs away (dub style).
