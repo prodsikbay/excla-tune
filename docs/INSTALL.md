@@ -2,7 +2,8 @@
 
 Every EXCLA AUDIO plugin installs together: EXCLA TUNE (pitch correction), EXCLA ESSER (de-esser), EXCLA 2A (opto
 compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCITER (vintage aural exciter), EXCLA EQP1A
-(program equalizer), EXCLA CHANNEL (channel strip), EXCLA DOUBLER (doubler) and the newer ones as they arrive.
+(program equalizer), EXCLA CHANNEL (channel strip), EXCLA DOUBLER (doubler), EXCLA SATURATOR (console saturation) and the newer ones as
+they arrive.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
 
@@ -17,7 +18,7 @@ compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCI
 ### Logic Pro
 - Restart Logic. It checks new plugins on launch.
 - Each plugin: click an **Audio FX** slot → **Audio Units → EXCLA AUDIO →** the plugin (EXCLA TUNE, EXCLA ESSER,
-  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER ...). EXCLA TUNE goes on a vocal track.
+  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR ...). EXCLA TUNE goes on a vocal track.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -96,3 +97,10 @@ compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCI
 - Drag the dots in the graphs: **SPATIAL** sets pan and level, **DELAY** sets delay and detune.
 - **ALIGN** YES lets a voice sit right on the original (Logic compensates the 7 ms). **RANGE** 20 Hz is cleaner on bass.
 - The **L** / **H** shelves only touch the doubles: cut lows (L all the way down) to keep the low end tight.
+
+### EXCLA SATURATOR
+- Pick **TG** (warm, round) or **REDD** (edgier) and turn **DRIVE**: up to 50 is colour, past 50 it clips into crunch.
+- **MIX** below 100 blends the dry signal back in (parallel saturation). Watch the **INPUT** light: red means clipping.
+- **COMPANDER** lifts quiet detail in one band before the drive: **HIGH** with 1.5k-3k for presence, **LOW** for weight.
+- **PRE EQ** shapes what gets driven (cut lows before REDD to keep it tight); **POST EQ** shapes the result.
+- **ROUTING** MONO drives only the centre of a stereo track and leaves the width clean.
