@@ -85,10 +85,10 @@ private:
     ui::kit::Knob dGain, dPan, lGain, hGain;
     std::array<std::unique_ptr<ui::kit::Knob>, 2> vGain, vPan;
     std::vector<std::unique_ptr<juce::Component>> owned;     // value texts, pills and buttons
-    std::vector<std::unique_ptr<SA>> attachments;
     ui::kit::Fader fader;
     ui::kit::BarMeter meterL, meterR;
     std::unique_ptr<ui::kit::ParamPill> outPill;
+    std::vector<std::unique_ptr<SA>> attachments;            // last, so they go before the sliders they hold
 
     template <typename T> T& own (std::unique_ptr<T> c) { auto& r = *c; owned.push_back (std::move (c)); canvas.addAndMakeVisible (r); return r; }
 
