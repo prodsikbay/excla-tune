@@ -730,6 +730,7 @@ public:
     float slotX = 0.5f;           // slot position as a share of the width
     float slotWidth = 9.0f;
     bool litBelow = false;        // fill the slot below the cap with lime (a level-style fader)
+    bool lightSlot = false;       // a pale recessed slot instead of the dark one
     float capW = 52.0f, capH = 104.0f;
     float topPad = 0.0f, bottomPad = 0.0f;   // travel insets (the cap centre runs from topPad to height - bottomPad)
 
@@ -741,8 +742,17 @@ public:
         const float sw = slotWidth;
         const auto slot = juce::Rectangle<float> (x - sw * 0.5f, topPad - 14.0f, sw, r.getHeight() - topPad - bottomPad + 28.0f);
         g.setColour (juce::Colours::white.withAlpha (0.8f)); g.fillRoundedRectangle (slot.expanded (2.0f), sw * 0.5f + 1.5f);
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2a2d31), slot.getX(), 0, juce::Colour (0xff111214), slot.getRight(), 0, false));
-        g.fillRoundedRectangle (slot, sw * 0.5f);
+        if (lightSlot)
+        {
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xffcfd3d7), slot.getX(), 0, juce::Colour (0xffe9ebee), slot.getRight(), 0, false));
+            g.fillRoundedRectangle (slot, sw * 0.5f);
+            g.setColour (juce::Colours::black.withAlpha (0.08f)); g.drawRoundedRectangle (slot.reduced (0.5f), sw * 0.5f, 1.0f);
+        }
+        else
+        {
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2a2d31), slot.getX(), 0, juce::Colour (0xff111214), slot.getRight(), 0, false));
+            g.fillRoundedRectangle (slot, sw * 0.5f);
+        }
         const float y = yForProportion ((float) valueToProportionOfLength (getValue()));
         if (litBelow && y < slot.getBottom() - sw)
         {
