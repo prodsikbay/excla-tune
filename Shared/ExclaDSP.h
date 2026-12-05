@@ -169,6 +169,106 @@ struct DelayLine
     float readInt (int delay) const noexcept { return buf[(size_t) ((w - std::clamp (delay, 1, mask)) & mask)]; }
 };
 
+// Linear-phase half-band FIR (Kaiser-windowed) for 2x up / down sampling. Odd taps are zero except the centre, so each
+// direction costs about taps / 4 multiplies per input sample. Group delay: centre() samples at the higher rate.
+struct HalfbandFIR
+{
+    std::vector<float> even;     // the non-zero (even-index) taps
+    std::vector<float> histUp, histDn, histDnOdd;
+    int n = 0, half = 0, posUp = 0, posDn = 0, posOdd = 0, c = 0;
+
+    // taps = 4k + 3 (11, 15, 19, ... 47 ...)
+    void design (int taps, double beta = 8.0)
+    {
+        n = taps; c = (n - 1) / 2; half = (n + 1) / 2;
+        even.assign ((size_t) half, 0.0f);
+        auto bessel0 = [] (double x) { double s = 1.0, t = 1.0; for (int k = 1; k < 40; ++k) { t *= (x / (2.0 * k)) * (x / (2.0 * k)); s += t; } return s; };
+        double sum = 0.0;
+        std::vector<double> h ((size_t) half);
+        for (int j = 0; j < half; ++j)
+        {
+            const int i = 2 * j, d = i - c;   // even indices: odd offsets from the (odd) centre
+            const double r = (double) (i - c) / (double) c;
+            const double w = bessel0 (beta * std::sqrt (std::max (0.0, 1.0 - r * r))) / bessel0 (beta);
+            h[(size_t) j] = std::sin (kPi * d / 2.0) / (kPi * d) * w;
+            sum += h[(size_t) j];
+        }
+        for (int j = 0; j < half; ++j) even[(size_t) j] = (float) (h[(size_t) j] * 0.5 / sum);   // lobes sum to 0.5, centre 0.5
+        histUp.assign ((size_t) half, 0.0f);
+        histDn.assign ((size_t) half, 0.0f);
+        histDnOdd.assign ((size_t) (c / 2 + 2), 0.0f);
+        posUp = posDn = posOdd = 0;
+    }
+    void reset()
+    {
+        std::fill (histUp.begin(), histUp.end(), 0.0f);
+        std::fill (histDn.begin(), histDn.end(), 0.0f);
+        std::fill (histDnOdd.begin(), histDnOdd.end(), 0.0f);
+        posUp = posDn = posOdd = 0;
+    }
+    // one input sample -> two output samples at twice the rate
+    void up (float x, float& y0, float& y1) noexcept
+    {
+        histUp[(size_t) posUp] = x;
+        float acc = 0.0f;
+        int p = posUp;
+        for (int j = 0; j < half; ++j) { acc += even[(size_t) j] * histUp[(size_t) p]; p = p == 0 ? half - 1 : p - 1; }
+        // the odd phase is the centre tap: the input delayed by (c - 1) / 2 samples
+        int q = posUp - (c - 1) / 2; if (q < 0) q += half;
+        y0 = 2.0f * acc;
+        y1 = histUp[(size_t) q];
+        posUp = posUp + 1 == half ? 0 : posUp + 1;
+    }
+    // two input samples (at the higher rate) -> one output sample
+    float down (float x0, float x1) noexcept
+    {
+        // the even taps run on the later sample of each pair, the centre tap on the earlier one
+        histDn[(size_t) posDn] = x1;
+        float acc = 0.0f;
+        int p = posDn;
+        for (int j = 0; j < half; ++j) { acc += even[(size_t) j] * histDn[(size_t) p]; p = p == 0 ? half - 1 : p - 1; }
+        const int len = (int) histDnOdd.size();
+        histDnOdd[(size_t) posOdd] = x0;
+        int q = posOdd - (c - 1) / 2; if (q < 0) q += len;
+        acc += 0.5f * histDnOdd[(size_t) q];
+        posDn = posDn + 1 == half ? 0 : posDn + 1;
+        posOdd = posOdd + 1 == len ? 0 : posOdd + 1;
+        return acc;
+    }
+    int centre() const noexcept { return c; }
+};
+
+// 4x oversampler (two half-band stages) for one channel. Latency (base-rate samples) is latency(); a one-sample delay
+// at the 4x rate keeps it a whole number of samples.
+struct Oversampler4
+{
+    HalfbandFIR up1, up2, dn1, dn2;
+    float fine = 0.0f;   // one-sample delay at the 4x rate
+    void prepare (int taps1 = 47, int taps2 = 15)
+    {
+        up1.design (taps1); dn1.design (taps1);
+        up2.design (taps2); dn2.design (taps2);
+        fine = 0.0f;
+    }
+    void reset() { up1.reset(); up2.reset(); dn1.reset(); dn2.reset(); fine = 0.0f; }
+    // base-rate samples of delay through up() + down()
+    int latency() const noexcept { return up1.centre() + (up2.centre() - 1) / 2; }
+    void up (float x, float* out4) noexcept
+    {
+        float a, b;
+        up1.up (x, a, b);
+        up2.up (a, out4[0], out4[1]);
+        up2.up (b, out4[2], out4[3]);
+    }
+    float down (const float* in4) noexcept
+    {
+        const float prev = fine;
+        fine = in4[3];
+        const float a = dn2.down (prev, in4[0]), b = dn2.down (in4[1], in4[2]);
+        return dn1.down (a, b);
+    }
+};
+
 // Smooth saturation curves
 inline float softClip (float x) noexcept   // tanh-like, exact slope 1 at 0, limits at +-1
 {
