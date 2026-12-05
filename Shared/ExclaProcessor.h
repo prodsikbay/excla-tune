@@ -5,6 +5,8 @@
 #include <JuceHeader.h>
 #include <atomic>
 #include <cmath>
+#include <memory>
+#include <vector>
 
 namespace excla
 {
@@ -49,6 +51,56 @@ namespace fmt
                  [] (float s, float e, float p) { return s * std::pow (e / s, p); },
                  [] (float s, float e, float v) { return std::log (v / s) / std::log (e / s); },
                  [grid] (float s, float e, float v) { return juce::jlimit (s, e, std::round (v / grid) * grid); } };
+    }
+
+    // piecewise range through (proportion, value) points, interpolated logarithmically or linearly; values may fall
+    // as the proportion rises. Values snap to a grid so saved settings restore exactly.
+    inline juce::NormalisableRange<float> pieceRange (std::vector<std::pair<float, float>> pts, bool logInterp, float grid)
+    {
+        float lo = pts.front().second, hi = lo;
+        for (auto& p : pts) { lo = juce::jmin (lo, p.second); hi = juce::jmax (hi, p.second); }
+        auto shared = std::make_shared<std::vector<std::pair<float, float>>> (std::move (pts));
+        auto lerp = [logInterp] (float a, float b, float t)
+        {
+            return logInterp && a > 0.0f && b > 0.0f ? a * std::pow (b / a, t) : a + (b - a) * t;
+        };
+        auto unlerp = [logInterp] (float a, float b, float v)
+        {
+            if (std::abs (b - a) < 1.0e-12f) return 0.0f;
+            return logInterp && a > 0.0f && b > 0.0f && v > 0.0f ? std::log (v / a) / std::log (b / a) : (v - a) / (b - a);
+        };
+        return { lo, hi,
+                 [shared, lerp] (float, float, float p)
+                 {
+                     const auto& q = *shared;
+                     p = juce::jlimit (0.0f, 1.0f, p);
+                     for (size_t i = 1; i < q.size(); ++i)
+                         if (p <= q[i].first || i + 1 == q.size())
+                         {
+                             const float span = q[i].first - q[i - 1].first;
+                             return lerp (q[i - 1].second, q[i].second, span > 0.0f ? (p - q[i - 1].first) / span : 0.0f);
+                         }
+                     return q.back().second;
+                 },
+                 [shared, unlerp] (float, float, float v)
+                 {
+                     const auto& q = *shared;
+                     for (size_t i = 1; i < q.size(); ++i)
+                     {
+                         const float a = q[i - 1].second, b = q[i].second;
+                         if ((v >= juce::jmin (a, b) && v <= juce::jmax (a, b)) || i + 1 == q.size())
+                             return juce::jlimit (0.0f, 1.0f, q[i - 1].first + (q[i].first - q[i - 1].first) * juce::jlimit (0.0f, 1.0f, unlerp (a, b, v)));
+                     }
+                     return 0.0f;
+                 },
+                 [grid] (float s, float e, float v) { return juce::jlimit (s, e, std::round (v / grid) * grid); } };
+    }
+    // anchors evenly spread over the travel (the numbers printed around a knob)
+    inline juce::NormalisableRange<float> anchorRange (const std::vector<float>& anchors, bool logInterp, float grid)
+    {
+        std::vector<std::pair<float, float>> pts;
+        for (size_t i = 0; i < anchors.size(); ++i) pts.push_back ({ (float) i / (float) (anchors.size() - 1), anchors[i] });
+        return pieceRange (std::move (pts), logInterp, grid);
     }
 
     inline juce::AudioParameterFloatAttributes dbAttr()
