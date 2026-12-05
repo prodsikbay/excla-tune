@@ -12,6 +12,7 @@
 - **EXCLA SATURATOR** (Saturator/Source/): console saturation in the spirit of the Waves Abbey Road Saturator.
 - **EXCLA MOVEMENT** (Movement/Source/): AM / FM / rotation modulator in the spirit of the Waves MondoMod.
 - **EXCLA TAPE** (Tape/Source/): 1960s four-track tape machine and tape echo in the spirit of the Waves / Abbey Road J37.
+- **EXCLA PLATES** (Plates/Source/): four plate reverbs in the spirit of the Waves / Abbey Road Reverb Plates.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -194,6 +195,24 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - Presets: Default, Vocal Tape, Sixties Slap, Warm Bus, Drum Crush, Bass Weight, Lo-Fi 888, Worn Tape, Dub Echo,
   Clean Glue.
 
+## EXCLA PLATES
+- INPUT -> bass cut and driver amplifier -> PREDELAY (0-500 ms) -> the plate -> TREBLE -> DRY/WET -> COLLAPSE ->
+  OUTPUT L / R. The plate is a figure-of-eight allpass / delay tank (after Jon Dattorro's plate topology): mono in,
+  stereo out, with slowly modulated allpasses so the tail stays smooth.
+- PLATE A (big, bright, long), B (warmer, darker), C (smaller, mid-forward, short), D (airy, brightest). DAMPER 0-10
+  sets the decay; the same number is shorter on C than on A (A: 1.2 s at 0 to 6 s at 10; C: 0.5 s to 2.6 s).
+- BASS CUT 0-3 is a high-pass on the plate's input (off, 150 Hz, 400 Hz, 1 kHz); TREBLE a +-20 dB high shelf on the
+  return; EQ switches both. DRIVE pushes the driver amplifier into saturation; ANALOG adds 50 Hz hum and hiss.
+- DRY/WET defaults to 100 % (for an aux return); lower it to use the plate as an insert. The output faders are linked
+  by the chain button; COLLAPSE folds the return to mono.
+- Measured with tools/plates_render.cpp: plate A T60 1.25 s at damper 0, 2.2 s at 4, 5.5 s at 10; plate C 1.0 s at 4;
+  the tail's left / right correlation is about 0; bass cut 3 takes 28 dB off a 200 Hz return; treble +10 lifts 9 kHz
+  by 8.5 dB; silence stays silent with ANALOG off; 20 s of loud noise into the longest plate stays bounded; bypass is
+  exact. About 1% of one core at 96 kHz stereo.
+- The design's plate is drawn in code and glows with the reverb's level.
+- Presets: Default, Vocal Plate, Snare Plate, Long Ballad, Dark Plate, Bright Air, Short Drum Plate, Vintage Drive,
+  Sixties Send, Mono Plate.
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -235,7 +254,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3 ExclaPlates_AU ExclaPlates_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -247,7 +266,7 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp) and `TapeRender` (tools/tape_render.cpp): run each engine over raw audio with any settings.
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp), `TapeRender` (tools/tape_render.cpp) and `PlatesRender` (tools/plates_render.cpp): run each engine over raw audio with any settings.
 - `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` / `UISnapshotExciter` and one per newer plugin (render each interface to PNG).
 
 ## Licences
