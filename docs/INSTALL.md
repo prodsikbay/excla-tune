@@ -2,7 +2,7 @@
 
 Every EXCLA AUDIO plugin installs together: EXCLA TUNE (pitch correction), EXCLA ESSER (de-esser), EXCLA 2A (opto
 compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCITER (vintage aural exciter), EXCLA EQP1A
-(program equalizer) and the newer ones as they arrive.
+(program equalizer), EXCLA CHANNEL (channel strip) and the newer ones as they arrive.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
 
@@ -17,7 +17,7 @@ compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCI
 ### Logic Pro
 - Restart Logic. It checks new plugins on launch.
 - Each plugin: click an **Audio FX** slot → **Audio Units → EXCLA AUDIO →** the plugin (EXCLA TUNE, EXCLA ESSER,
-  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A ...). EXCLA TUNE goes on a vocal track.
+  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL ...). EXCLA TUNE goes on a vocal track.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -81,3 +81,10 @@ compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCI
 - Top end: pick **HIGH FREQUENCY** (8-12 kHz for air, 3-5 kHz for presence), add **BOOST** and set **BANDWIDTH**
   (broad is smoother). **ATTEN** with **ATTEN SEL** softens harsh or bright tracks.
 - **IN** compares the EQ in and out; **GAIN** matches the level.
+
+### EXCLA CHANNEL
+- Set the level with **LINE**, switch **ANALOG** on for console colour (**MIC** drives it harder).
+- Clean up with **HPF** (80-120 Hz on vocals), then shape with the four EQ bands. **EQ TYPE** G is punchier, E smoother.
+- Compressor: pick a **RATIO**, lower **THRESHOLD** until the LEDs show a few dB of reduction; make-up is automatic.
+- Expander / gate: raise **RANGE**, set **THRESHOLD** just above the noise, switch **GATE** for a hard gate.
+- **DYN TO CH.OUT** puts the dynamics after the EQ; the fader sets the output.
