@@ -858,6 +858,7 @@ struct VUStyle
     bool darkBezel = false;
     bool cornerVU = true;                 // "VU" in both top corners
     bool topVU = false;                   // a single "VU" centred above the scale
+    bool leftVU = false;                  // a single "VU" in the top-left corner
     float vuInsetX = 18.0f, vuInsetY = 14.0f;
     bool minusTwoTick = true;             // a tick at -2
     bool minusTwoLabel = false;           // ... with its number
@@ -1020,6 +1021,8 @@ private:
         }
         if (style.topVU)
             draw::text (g, "VU", { style.arcCentre.x - 40.0f, fr.getY() + 6.0f, 80.0f, 28.0f }, fVU, col::ink);
+        if (style.leftVU)
+            draw::text (g, "VU", { fr.getX() + style.vuInsetX, fr.getY() + style.vuInsetY, 60.0f, 30.0f }, fVU, col::ink, juce::Justification::centredLeft);
         if (style.logoY > 0.0f)
         {
             const auto fLogo = Fonts::display (style.logoPx);
