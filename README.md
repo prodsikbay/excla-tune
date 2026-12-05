@@ -22,6 +22,7 @@
 - **EXCLA EQ** (EQ/Source/): six band parametric equalizer in the spirit of the FabFilter Pro-Q 4.
 - **EXCLA LIMITER** (Limiter/Source/): true peak lookahead limiter in the spirit of the FabFilter Pro-L 2.
 - **EXCLA AIR** (Air/Source/): dynamic high frequency processor in the spirit of the Slate Digital Fresh Air.
+- **EXCLA VERB** (Verb/Source/): vintage algorithmic reverb in the spirit of the Valhalla VintageVerb.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -386,6 +387,28 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
   192 kHz stays finite; about 0.9 % of one core.
 - Presets: Default, Vocal Air, Vocal Presence, Rap Vocal, Bright Mix, Master Sheen, Drum Snap, Acoustic, Pads and Keys,
   Max Air.
+
+## EXCLA VERB
+- 22 MODES on one engine: an 8-line feedback delay network (Householder matrix) whose line lengths, diffusion, modulation
+  type (chorus, random, chaotic with tape saturation, ensemble), early reflections, tone and converter grit are set by
+  the mode: Concert Hall, Bright Hall, Plate, Room, Chamber, Random Space, Chorus Space, Ambience, Sanctuary, Dirty Hall,
+  Dirty Plate, Smooth Plate, Smooth Room, Smooth Random, Nonlin (a gated / reverse tapped delay), Chaotic Hall, Chaotic
+  Chamber, Chaotic Neutral, Cathedral, Palace, Chamber1979, Hall1984. The box at the bottom describes the mode and colour.
+- COLOR: 1970s (8th order band limit at 10 kHz before and after, darker, noisy modulation), 1980s (full bandwidth,
+  brighter, noisy modulation), NOW (clean). Mode and colour changes fade the reverb out and back in (no clicks).
+- MIX, PREDELAY (0-500 ms), DECAY (RT60, 0.2-70 s). DAMPING: a high shelf in the feedback cuts HighShelf dB (0 to -24)
+  above HighFreq on every pass; BassMult (0.25-4 X) is the decay below BassFreq (100 Hz-10 kHz) as a multiple of DECAY.
+  SHAPE: Size (the line lengths, gliding), Attack (a six-tap smear of the onset; Ambience: reflections against tail;
+  Nonlin: gated, decaying, reverse). DIFF: Early (four input allpasses a side), Late (an allpass in every line). MOD:
+  Rate (0.01-10 Hz), Depth. EQ: HighCut, LowCut on the reverb. True stereo, no latency.
+- Measured with tools/verb_render.cpp: MIX 0 is bit-exact dry; DECAY 1 / 4 / 10 s measures 0.95-0.99 / 3.68-3.81 /
+  9.15-9.50 s across hall, plate, room, chamber, space, cathedral and palace families; BassMult 2.5 gives 2.2x the decay at
+  150 Hz; a -12 dB shelf at 4 kHz puts the tail's 10 kHz 19 dB lower; the reverb starts exactly at the pre-delay; ATTACK
+  100 moves the onset's energy centre from 161 to 259 ms (Concert Hall); left / right correlation 0.002; 1970s puts
+  -43 dB of the reverb above 13 kHz (Now: -11 dB); Nonlin's gate falls 99 dB; all 22 modes x 3 colours at DECAY 70 s,
+  BassMult 4 and full modulation stay bounded; cycling modes while playing steps at most 0.22; about 2 % of one core.
+- Presets: Default (Concert Hall, 1970s), Vocal Plate, Big Vocal Hall, Drum Room, Snare Plate, Lush Pad, Ambience Air,
+  Dark Cathedral, Gated Snare, 80s Hall.
 
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
