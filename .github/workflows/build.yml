@@ -26,6 +26,7 @@ jobs:
           - { target: Excla2A,    name: "EXCLA 2A",    type: aufx, sub: Xla2 }
           - { target: Excla76,    name: "EXCLA 76",    type: aufx, sub: X176 }
           - { target: ExclaMB,    name: "EXCLA MB",    type: aufx, sub: Xmbd }
+          - { target: ExclaExciter, name: "EXCLA EXCITER", type: aufx, sub: Xexc }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
@@ -190,6 +191,7 @@ jobs:
           - { target: Excla2A,    name: "EXCLA 2A" }
           - { target: Excla76,    name: "EXCLA 76" }
           - { target: ExclaMB,    name: "EXCLA MB" }
+          - { target: ExclaExciter, name: "EXCLA EXCITER" }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
