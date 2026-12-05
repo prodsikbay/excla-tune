@@ -48,6 +48,7 @@ jobs:
           - { target: ExclaEQ, name: "EXCLA EQ", type: aufx, sub: Xeq1 }
           - { target: ExclaLimiter, name: "EXCLA LIMITER", type: aufx, sub: Xlim }
           - { target: ExclaAir, name: "EXCLA AIR", type: aufx, sub: Xair }
+          - { target: ExclaVerb, name: "EXCLA VERB", type: aufx, sub: Xvrb }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
@@ -229,6 +230,7 @@ jobs:
           - { target: ExclaEQ, name: "EXCLA EQ" }
           - { target: ExclaLimiter, name: "EXCLA LIMITER" }
           - { target: ExclaAir, name: "EXCLA AIR" }
+          - { target: ExclaVerb, name: "EXCLA VERB" }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
