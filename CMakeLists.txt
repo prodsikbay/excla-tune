@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
 # EXCLA AUDIO plugins (EXCLA TUNE, ESSER, 2A, 76, MB, EXCITER, EQP1A, CHANNEL, DOUBLER, SATURATOR ...), sharing one brand (Shared/) and one font set
-project(EXCLA_AUDIO VERSION 1.16.0 LANGUAGES C CXX)
+project(EXCLA_AUDIO VERSION 1.17.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -274,6 +274,9 @@ excla_plugin(ExclaFlanger Flanger "EXCLA FLANGER" Xflg "Tape flanger" Modulation
 # EXCLA NS1: one-fader noise suppressor (Waves NS1 style)
 excla_plugin(ExclaNS1 NS1 "EXCLA NS1" Xns1 "Noise suppressor" Restoration)
 
+# EXCLA MV2: low and high level compressor (Waves MV2 style)
+excla_plugin(ExclaMV2 MV2 "EXCLA MV2" Xmv2 "Low and high level compressor" Dynamics)
+
 #==============================================================================
 # Offline engine test tools (no JUCE)
 add_executable(EngineRender tools/render.cpp)
@@ -294,6 +297,7 @@ add_executable(NiceVoxRender tools/nicevox_render.cpp)
 add_executable(DelayRender tools/delay_render.cpp)
 add_executable(FlangerRender tools/flanger_render.cpp)
 add_executable(NS1Render tools/ns1_render.cpp)
+add_executable(MV2Render tools/mv2_render.cpp)
 
 # ---- developer tools (off by default): plugin host stress test and interface snapshots
 option(EXCLA_DEV_TOOLS "Build HostCheck and the UI snapshot tools" OFF)
