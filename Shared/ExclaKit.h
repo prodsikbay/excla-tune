@@ -515,12 +515,222 @@ private:
 inline void ledLight (juce::Graphics& g, juce::Point<float> c, float r, bool lit, juce::Colour litColour = col::lime)
 {
     g.setColour (juce::Colour (0xffb9bec4)); g.fillEllipse (c.x - r - 2.0f, c.y - r - 2.0f, 2 * r + 4.0f, 2 * r + 4.0f);
-    if (lit) { g.setColour (litColour.withAlpha (0.45f)); g.fillEllipse (c.x - r - 4.0f, c.y - r - 4.0f, 2 * r + 8.0f, 2 * r + 8.0f); }
-    juce::ColourGradient bg (lit ? litColour.brighter (0.5f) : juce::Colour (0xff9aa0a6), c.x - r * 0.3f, c.y - r * 0.4f,
-                             lit ? litColour.darker (0.35f) : juce::Colour (0xff5a5f65), c.x, c.y + r, true);
-    g.setGradientFill (bg); g.fillEllipse (c.x - r, c.y - r, 2 * r, 2 * r);
-    g.setColour (juce::Colours::white.withAlpha (0.6f)); g.fillEllipse (c.x - r * 0.5f, c.y - r * 0.7f, r * 0.7f, r * 0.45f);
+    if (lit)
+    {
+        for (int k = 3; k >= 1; --k)
+        {
+            const float gr = r + 2.5f * (float) k;
+            g.setColour (litColour.withAlpha (0.16f)); g.fillEllipse (c.x - gr, c.y - gr, 2 * gr, 2 * gr);
+        }
+        juce::ColourGradient bg (litColour.brighter (0.7f), c.x - r * 0.25f, c.y - r * 0.35f, litColour, c.x + r * 0.6f, c.y + r * 0.8f, true);
+        g.setGradientFill (bg);
+    }
+    else
+    {
+        juce::ColourGradient bg (juce::Colour (0xff9aa0a6), c.x - r * 0.3f, c.y - r * 0.4f, juce::Colour (0xff5a5f65), c.x, c.y + r, true);
+        g.setGradientFill (bg);
+    }
+    g.fillEllipse (c.x - r, c.y - r, 2 * r, 2 * r);
+    g.setColour (juce::Colours::white.withAlpha (lit ? 0.75f : 0.5f)); g.fillEllipse (c.x - r * 0.5f, c.y - r * 0.72f, r * 0.7f, r * 0.42f);
 }
+
+//==============================================================================
+// Stepped rotary switch for a choice parameter (attach with a SliderAttachment). Positions are spread evenly from
+// a0 to a1 (radians, clockwise from 12 o'clock). Looks: a brushed knob with a pointer, a white chicken-head, or a
+// white knob with a raised bar.
+class StepKnob final : public juce::Slider
+{
+public:
+    enum class Look { Metal, ChickenHead, Bar };
+    StepKnob (Look l, float startAngle, float endAngle) : look (l)
+    {
+        setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+        setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+        const float twoPi = juce::MathConstants<float>::twoPi;
+        setRotaryParameters (startAngle + twoPi, endAngle + twoPi, true);
+        setMouseDragSensitivity (160);
+        setVelocityBasedMode (false);
+    }
+    Look look;
+    float discScale = 0.78f;      // knob radius as a share of the half size
+    KnobLook metal;               // pointer settings for the Metal look
+
+    void paint (juce::Graphics& g) override
+    {
+        const auto box = getLocalBounds().toFloat();
+        const float half = juce::jmin (box.getWidth(), box.getHeight()) * 0.5f;
+        const auto c = box.getCentre();
+        const auto rp = getRotaryParameters();
+        const float av = rp.startAngleRadians + (float) valueToProportionOfLength (getValue()) * (rp.endAngleRadians - rp.startAngleRadians);
+        const float r = half * discScale;
+        if (look == Look::Metal) { knobBody (g, c, r, true); knobPointer (g, c, r, av, metal); return; }
+
+        // white bakelite-style knob
+        juce::Path disc; disc.addEllipse (c.x - r, c.y - r, 2 * r, 2 * r);
+        juce::DropShadow (juce::Colours::black.withAlpha (0.30f), juce::roundToInt (r * 0.35f), { 0, juce::roundToInt (r * 0.16f) }).drawForPath (g, disc);
+        juce::ColourGradient body (juce::Colours::white, c.x - r * 0.4f, c.y - r * 0.6f, juce::Colour (0xffc9ced3), c.x + r * 0.5f, c.y + r, true);
+        body.addColour (0.55, juce::Colour (0xffeef0f2));
+        g.setGradientFill (body); g.fillPath (disc);
+        g.setColour (juce::Colour (0xffb4bac0)); g.strokePath (disc, juce::PathStrokeType (1.0f));
+        juce::Path hl; hl.addCentredArc (c.x, c.y, r - 1.5f, r - 1.5f, 0, -1.4f, 0.8f, true);
+        g.setColour (juce::Colours::white); g.strokePath (hl, juce::PathStrokeType (1.6f));
+
+        const auto rot = juce::AffineTransform::rotation (av, c.x, c.y);
+        juce::Path bar;
+        if (look == Look::ChickenHead) bar.addRoundedRectangle (c.x - r * 0.30f, c.y - r * 1.12f, r * 0.60f, r * 2.02f, r * 0.30f);
+        else                           bar.addRoundedRectangle (c.x - r * 0.24f, c.y - r * 1.02f, r * 0.48f, r * 2.04f, r * 0.20f);
+        bar.applyTransform (rot);
+        juce::DropShadow (juce::Colours::black.withAlpha (0.28f), juce::roundToInt (r * 0.2f), { 0, juce::roundToInt (r * 0.08f) }).drawForPath (g, bar);
+        const auto b = bar.getBounds();
+        juce::ColourGradient bg (juce::Colours::white, b.getX(), b.getY(), juce::Colour (0xffd9dde1), b.getRight(), b.getBottom(), false);
+        g.setGradientFill (bg); g.fillPath (bar);
+        g.setColour (juce::Colour (0xffaeb4ba)); g.strokePath (bar, juce::PathStrokeType (1.0f));
+        // lime index line on the pointing half
+        juce::Path line;
+        line.addRoundedRectangle (c.x - r * 0.055f, c.y - r * (look == Look::ChickenHead ? 1.02f : 0.94f), r * 0.11f, r * 0.62f, r * 0.05f);
+        line.applyTransform (rot);
+        g.setColour (col::lime); g.fillPath (line);
+    }
+    void mouseDown (const juce::MouseEvent& e) override { setMouseDragSensitivity (e.mods.isShiftDown() ? 600 : 160); juce::Slider::mouseDown (e); }
+};
+
+//==============================================================================
+// Labels around a stepped control; the current one can be shown as a lime pill.
+class ChoiceLabels final : public juce::Component
+{
+public:
+    struct Item { juce::String text; juce::Point<float> centre; };
+    ChoiceLabels (juce::RangedAudioParameter& p, std::vector<Item> it, juce::Font f)
+        : att (p, [this] (float v) { current = juce::roundToInt (v); repaint(); }), items (std::move (it)), font (f)
+    {
+        setInterceptsMouseClicks (false, false);
+        att.sendInitialUpdate();
+    }
+    bool pill = true;
+    void paint (juce::Graphics& g) override
+    {
+        for (int i = 0; i < (int) items.size(); ++i)
+        {
+            const auto& it = items[(size_t) i];
+            const float w = draw::textWidth (font, it.text) + font.getHeight() * 0.9f, h = font.getHeight() * 1.35f;
+            const juce::Rectangle<float> r (it.centre.x - w * 0.5f, it.centre.y - h * 0.5f, w, h);
+            if (pill && i == current)
+            {
+                juce::Path p; p.addRoundedRectangle (r, h * 0.5f);
+                juce::DropShadow (col::lime.withAlpha (0.45f), 7, { 0, 1 }).drawForPath (g, p);
+                g.setColour (col::lime); g.fillPath (p);
+            }
+            draw::text (g, it.text, r, font, col::ink);
+        }
+    }
+
+private:
+    juce::ParameterAttachment att;
+    std::vector<Item> items;
+    juce::Font font;
+    int current = 0;
+};
+
+//==============================================================================
+// One button of a choice parameter (lime when that choice is selected), for button groups in any layout.
+class ChoiceChip final : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    ChoiceChip (juce::RangedAudioParameter& p, int choiceIndex, const juce::String& text, float fontPx = 18.0f, float radius = 12.0f)
+        : att (p, [this] (float v) { on = juce::roundToInt (v) == index; repaint(); }), index (choiceIndex), label (text), px (fontPx), corner (radius)
+    { att.sendInitialUpdate(); }
+
+    void paint (juce::Graphics& g) override
+    {
+        const auto r = getLocalBounds().toFloat().reduced (2.0f);
+        if (on) { juce::Path p; p.addRoundedRectangle (r, corner); juce::DropShadow (col::lime.withAlpha (0.5f), 10, { 0, 2 }).drawForPath (g, p); }
+        draw::chrome (g, r, corner, on, down);
+        draw::text (g, label, r, Fonts::inter (px, on ? 800 : 700), col::ink);
+    }
+    void mouseDown (const juce::MouseEvent&) override { down = true; repaint(); }
+    void mouseUp (const juce::MouseEvent& e) override
+    {
+        down = false;
+        if (getLocalBounds().contains (e.getPosition())) att.setValueAsCompleteGesture ((float) index);
+        repaint();
+    }
+
+private:
+    juce::ParameterAttachment att;
+    int index;
+    juce::String label;
+    float px, corner;
+    bool on = false, down = false;
+};
+
+//==============================================================================
+// Vintage bat-handle toggle for a bool parameter (handle up = on), with a lime glow when on.
+class BatToggle final : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    explicit BatToggle (juce::RangedAudioParameter& p) : att (p, [this] (float v) { on = v > 0.5f; repaint(); }) { att.sendInitialUpdate(); }
+    bool isOn() const noexcept { return on; }
+    std::function<void()> onChange;
+
+    void paint (juce::Graphics& g) override
+    {
+        const auto r = getLocalBounds().toFloat();
+        const auto c = r.getCentre();
+        const float w = r.getWidth() * 0.5f;
+        // plate
+        auto plate = juce::Rectangle<float> (c.x - w * 0.5f, r.getY() + r.getHeight() * 0.12f, w, r.getHeight() * 0.76f);
+        juce::Path pp; pp.addRoundedRectangle (plate, w * 0.5f);
+        if (on) { juce::DropShadow (col::lime.withAlpha (0.8f), juce::roundToInt (w * 0.35f), { 0, 0 }).drawForPath (g, pp); }
+        juce::DropShadow (juce::Colours::black.withAlpha (0.25f), 6, { 0, 2 }).drawForPath (g, pp);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xfff4f5f6), plate.getX(), 0, juce::Colour (0xffb7bdc3), plate.getRight(), 0, false));
+        g.fillPath (pp);
+        g.setColour (on ? col::limeEdge : juce::Colour (0xff9aa0a6)); g.strokePath (pp, juce::PathStrokeType (on ? 2.0f : 1.0f));
+        // nut
+        const float nr = w * 0.34f;
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffe9ecef), c.x - nr, c.y - nr, juce::Colour (0xff5d6369), c.x + nr, c.y + nr, false));
+        g.fillEllipse (c.x - nr, c.y - nr, 2 * nr, 2 * nr);
+        g.setColour (juce::Colour (0xff3a3e43)); g.drawEllipse (c.x - nr, c.y - nr, 2 * nr, 2 * nr, 1.0f);
+        // handle
+        const float len = r.getHeight() * 0.36f, hw = w * 0.26f;
+        const float tipY = on ? c.y - len : c.y + len;
+        juce::Path h;
+        h.startNewSubPath (c.x - hw * 0.45f, c.y);
+        h.lineTo (c.x - hw * 0.7f, tipY);
+        h.lineTo (c.x + hw * 0.7f, tipY);
+        h.lineTo (c.x + hw * 0.45f, c.y);
+        h.closeSubPath();
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xfffafbfc), c.x - hw, 0, juce::Colour (0xff6f757b), c.x + hw, 0, false));
+        g.fillPath (h);
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white, c.x - hw, tipY - hw * 0.6f, juce::Colour (0xff7d838a), c.x + hw, tipY + hw * 0.6f, false));
+        g.fillEllipse (c.x - hw * 0.8f, tipY - hw * 0.8f, hw * 1.6f, hw * 1.6f);
+        g.setColour (juce::Colour (0xff5b6066)); g.drawEllipse (c.x - hw * 0.8f, tipY - hw * 0.8f, hw * 1.6f, hw * 1.6f, 0.8f);
+    }
+    void mouseUp (const juce::MouseEvent& e) override
+    {
+        if (getLocalBounds().contains (e.getPosition())) { att.setValueAsCompleteGesture (on ? 0.0f : 1.0f); if (onChange) onChange(); }
+    }
+
+private:
+    juce::ParameterAttachment att;
+    bool on = false;
+};
+
+// round LED that follows a bool parameter
+class ParamLED final : public juce::Component
+{
+public:
+    explicit ParamLED (juce::RangedAudioParameter& p, bool litWhenOn = true)
+        : att (p, [this, litWhenOn] (float v) { lit = (v > 0.5f) == litWhenOn; repaint(); }) { setInterceptsMouseClicks (false, false); att.sendInitialUpdate(); }
+    void paint (juce::Graphics& g) override
+    {
+        const auto r = getLocalBounds().toFloat();
+        ledLight (g, r.getCentre(), juce::jmin (r.getWidth(), r.getHeight()) * 0.5f - 5.0f, lit);
+    }
+
+private:
+    juce::ParameterAttachment att;
+    bool lit = false;
+};
 
 //==============================================================================
 // Analog VU meter: bezel, cream face, -20..+3 scale with a coloured hot zone, logo and a needle with VU ballistics.
@@ -535,7 +745,8 @@ struct VUStyle
     bool cornerVU = true;                 // "VU" in both top corners
     bool topVU = false;                   // a single "VU" centred above the scale
     float vuInsetX = 18.0f, vuInsetY = 14.0f;
-    bool minusTwoTick = true;             // a tick (no number) at -2
+    bool minusTwoTick = true;             // a tick at -2
+    bool minusTwoLabel = false;           // ... with its number
     float numberPx = 22.0f;
     float logoY = 0.0f, logoPx = 30.0f;   // logo baseline (0 = none)
     juce::String logo = "EXCLA", logoSub = "AUDIO";
@@ -634,10 +845,9 @@ private:
             g.setColour (juce::Colour (0xff9da3a9)); g.strokePath (inner, juce::PathStrokeType (1.2f));
         }
         const auto fr = style.face;
-        if (! style.darkBezel)
         {
             // chrome frame around the face
-            const auto fo = fr.expanded (7.0f);
+            const auto fo = fr.expanded (style.darkBezel ? 5.0f : 7.0f);
             juce::Path frame; frame.addRoundedRectangle (fo, style.corner * 0.75f);
             juce::ColourGradient fg (juce::Colour (0xffaeb4ba), 0, fo.getY(), juce::Colour (0xff9aa0a7), 0, fo.getBottom(), false);
             fg.addColour (0.12, juce::Colour (0xfff7f8f9));
@@ -677,14 +887,15 @@ private:
         for (const auto& m : marks)
         {
             if (! *m.label && ! style.minusTwoTick) continue;
+            const char* label = (! *m.label && style.minusTwoLabel) ? "-2" : m.label;
             const float p = positionFor (m.db);
             const auto c = m.db > 0.01f ? style.hot : col::ink;
             g.setColour (c);
             g.drawLine ({ scalePoint (p, style.radius - 1.0f), scalePoint (p, style.radius + 14.0f) }, 2.2f);
-            if (*m.label)
+            if (*label)
             {
                 const auto lp = scalePoint (p, style.radius + 14.0f + style.numberPx * 0.95f);
-                draw::text (g, m.label, { lp.x - 34.0f, lp.y - style.numberPx * 0.62f, 68.0f, style.numberPx * 1.24f }, fNum, c);
+                draw::text (g, label, { lp.x - 34.0f, lp.y - style.numberPx * 0.62f, 68.0f, style.numberPx * 1.24f }, fNum, c);
             }
         }
         const auto fVU = Fonts::inter (style.numberPx * 1.1f, 700);
