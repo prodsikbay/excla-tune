@@ -3,8 +3,8 @@ cmake_minimum_required(VERSION 3.22)
 # macOS: build for Apple Silicon and Intel, running on macOS 11 and later
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
-# EXCLA AUDIO plugins (EXCLA TUNE, ESSER, 2A, 76, MB, EXCITER ...), sharing one brand (Shared/) and one font set
-project(EXCLA_AUDIO VERSION 1.5.0 LANGUAGES C CXX)
+# EXCLA AUDIO plugins (EXCLA TUNE, ESSER, 2A, 76, MB, EXCITER, EQP1A ...), sharing one brand (Shared/) and one font set
+project(EXCLA_AUDIO VERSION 1.6.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -241,6 +241,9 @@ endfunction()
 # EXCLA EXCITER: vintage aural exciter (Aphex Vintage Aural Exciter style)
 excla_plugin(ExclaExciter Exciter "EXCLA EXCITER" Xexc "Vintage aural exciter" Distortion)
 
+# EXCLA EQP1A: passive program equalizer (Pultec EQP-1A style)
+excla_plugin(ExclaEQP1A EQP1A "EXCLA EQP1A" Xeqp "Program equalizer" EQ)
+
 #==============================================================================
 # Offline engine test tools (no JUCE)
 add_executable(EngineRender tools/render.cpp)
@@ -250,6 +253,7 @@ add_executable(TwoARender tools/twoa_render.cpp)
 add_executable(SevenSixRender tools/sevensix_render.cpp)
 add_executable(MBRender tools/mb_render.cpp)
 add_executable(ExciterRender tools/exciter_render.cpp)
+add_executable(EQP1ARender tools/eqp1a_render.cpp)
 
 # ---- developer tools (off by default): plugin host stress test and interface snapshots
 option(EXCLA_DEV_TOOLS "Build HostCheck and the UI snapshot tools" OFF)
