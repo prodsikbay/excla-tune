@@ -10,6 +10,7 @@
 - **EXCLA CHANNEL** (Channel/Source/): console channel strip modelled on the SSL 4000 E channel, as the Waves SSL EV2 Channel presents it.
 - **EXCLA DOUBLER** (Doubler/Source/): two-voice doubler in the spirit of the Waves Doubler 2.
 - **EXCLA SATURATOR** (Saturator/Source/): console saturation in the spirit of the Waves Abbey Road Saturator.
+- **EXCLA MOVEMENT** (Movement/Source/): AM / FM / rotation modulator in the spirit of the Waves MondoMod.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -152,6 +153,23 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - Presets: Default, Vocal Warmth, Vocal Grit, Drum Bus Crunch, Parallel Smash, Bass Weight, Acoustic Sheen, Mix Bus Glue,
   Lo-Fi Radio, Snare Crack.
 
+## EXCLA MOVEMENT
+- One LFO drives three modulators: AM (tremolo), FM (vibrato, a modulated delay) and ROTATION (the sound circles the
+  listener: CENTER sets where it sits, 0 front, +90 right, -90 left, 180 behind; RANGE how far it sweeps, 0-360). PHASE
+  sets where AM and FM peak relative to the rotation. GAIN +-12 dB and MIX (dry to modulated) on the output.
+- TEMPO: MANUAL runs at HZ x the multiplier (x0.25 to x100, which takes the LFO to audio rate for ring-mod tones); BPM
+  shows that rate in beats per minute and can be typed. SYNC locks to the host transport: the multiplier is cycles per
+  beat and the LFO phase follows the song position, so it lines up the same way on every playback. The default 0.2 Hz
+  (12 BPM) is the original's.
+- WAVEFORM: sine, triangle, saw up, saw down or square (with softened edges, so a square tremolo does not click).
+- Measured with tools/movement_render.cpp: AM 50 % swings the level 0.5-1.0, 100 % reaches silence; FM 100 % is a
+  semitone each way at 5 Hz (940.7-1059.3 Hz for 1 kHz); rotation +-90 is hard left / right at constant power, behind is
+  centred and darker; SYNC lands on the expected phase; bypass is exact; no latency. Under 1% of one core at 96 kHz stereo.
+- RANGE is skewed so 90 sits at the top of its knob (as the design shows), giving finer control over 0-180.
+- The chain button between CENTER and RANGE switches the rotation on and off.
+- Presets: Default, Slow Swirl, Vintage Tremolo, Wide Vibrato, Rotary Speaker, Chopper, Auto-Pan 8ths, Seasick,
+  Underwater, Ring Mod.
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -193,7 +211,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -205,7 +223,7 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp) and `SaturatorRender` (tools/saturator_render.cpp): run each engine over raw audio with any settings.
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp) and `MovementRender` (tools/movement_render.cpp): run each engine over raw audio with any settings.
 - `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` / `UISnapshotExciter` and one per newer plugin (render each interface to PNG).
 
 ## Licences
