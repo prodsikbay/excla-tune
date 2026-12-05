@@ -3,7 +3,7 @@
 Every EXCLA AUDIO plugin installs together: EXCLA TUNE (pitch correction), EXCLA ESSER (de-esser), EXCLA 2A (opto
 compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCITER (vintage aural exciter), EXCLA EQP1A
 (program equalizer), EXCLA CHANNEL (channel strip), EXCLA DOUBLER (doubler), EXCLA SATURATOR (console saturation), EXCLA MOVEMENT
-(AM / FM / rotation modulator) and the newer ones as
+(AM / FM / rotation modulator), EXCLA TAPE (tape machine) and the newer ones as
 they arrive.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
@@ -19,7 +19,7 @@ they arrive.
 ### Logic Pro
 - Restart Logic. It checks new plugins on launch.
 - Each plugin: click an **Audio FX** slot → **Audio Units → EXCLA AUDIO →** the plugin (EXCLA TUNE, EXCLA ESSER,
-  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT ...). EXCLA TUNE goes on a vocal track.
+  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT, EXCLA TAPE ...). EXCLA TUNE goes on a vocal track.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -113,3 +113,11 @@ they arrive.
 - **AM DEPTH** is tremolo, **FM DEPTH** vibrato. **CENTER** and **RANGE** place and sweep the sound around you; drag the
   sphere to turn it. The chain button switches the rotation on and off.
 - **MIX** below 100 % blends the dry signal back in for subtler movement.
+
+### EXCLA TAPE
+- Default: 815 tape at 15 ips, the flattest setting. Drag the **IN** bar up to drive the tape (the link lowers **OUT**
+  to match); aim for the VU to peak around +1 to +2.
+- **888** or **7.5 ips** for an older, darker, grainier sound; **SAT** for more saturation at the same level.
+- **WOW** / **FLUTTER** depth at the far left is off; push them up for a worn tape. **NOISE LEVEL** adds hiss.
+- **DELAY**: turn up **LEVEL [dB]** for a slap echo (try 90-130 ms), or pick **FDBK** for repeats. **SYNC** locks the
+  time to Logic's tempo. **SEND/RETURN** outputs only the echo, for an aux track.
