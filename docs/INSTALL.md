@@ -4,7 +4,7 @@ Every EXCLA AUDIO plugin installs together: EXCLA TUNE (pitch correction), EXCLA
 compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCITER (vintage aural exciter), EXCLA EQP1A
 (program equalizer), EXCLA CHANNEL (channel strip), EXCLA DOUBLER (doubler), EXCLA SATURATOR (console saturation), EXCLA MOVEMENT
 (AM / FM / rotation modulator), EXCLA TAPE (tape machine), EXCLA PLATES (plate reverb), EXCLA NICE VOX (vocal smoother), EXCLA DELAY
-(tempo delay), EXCLA FLANGER (tape flanger), EXCLA NS1 (noise suppressor), EXCLA MV2 (low / high level compressor) and the newer ones as
+(tempo delay), EXCLA FLANGER (tape flanger), EXCLA NS1 (noise suppressor), EXCLA MV2 (low / high level compressor), EXCLA VOCAL RIDER (automatic vocal rider) and the newer ones as
 they arrive.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
@@ -20,7 +20,7 @@ they arrive.
 ### Logic Pro
 - Restart Logic. It checks new plugins on launch.
 - Each plugin: click an **Audio FX** slot → **Audio Units → EXCLA AUDIO →** the plugin (EXCLA TUNE, EXCLA ESSER,
-  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT, EXCLA TAPE, EXCLA PLATES, EXCLA NICE VOX, EXCLA DELAY, EXCLA FLANGER, EXCLA NS1, EXCLA MV2 ...). EXCLA TUNE goes on a vocal track.
+  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT, EXCLA TAPE, EXCLA PLATES, EXCLA NICE VOX, EXCLA DELAY, EXCLA FLANGER, EXCLA NS1, EXCLA MV2, EXCLA VOCAL RIDER ...). EXCLA TUNE goes on a vocal track.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -154,3 +154,11 @@ they arrive.
 - Everything at 0 does nothing. Raise **LOW LEVEL** to bring up the quiet parts (tails, breaths, soft words); pull
   **HIGH LEVEL** down to hold the loud parts (the makeup brings everything up). For vocals try LOW 10-20, HIGH -12 to -20.
 - **OUTPUT** trims the result; the light over its meter turns red past 0 dBFS. Click a meter or number to reset the maxima.
+
+### EXCLA VOCAL RIDER
+- Put it last on the vocal. Play the song, set **Vocal** sensitivity so **Ride** lights only on the singing, then drag the
+  **Target** cap to where the vocal should sit (or press **+** over the Rider to take it from what you just played).
+- For the backing to count, route the instrumental to the plugin's sidechain (Logic: the Side Chain menu at the top of the
+  plugin window) and raise **Music** sensitivity. The grille lights as the backing lifts the vocal.
+- To keep the moves: arm the **Rider** parameter's automation in Logic (Touch or Latch), choose **WRITE** and play with the
+  window open; then **READ** plays the lane back so you can edit it.
