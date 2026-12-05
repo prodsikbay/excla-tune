@@ -43,6 +43,7 @@ jobs:
           - { target: ExclaDelay, name: "EXCLA DELAY", type: aufx, sub: Xdly }
           - { target: ExclaFlanger, name: "EXCLA FLANGER", type: aufx, sub: Xflg }
           - { target: ExclaNS1, name: "EXCLA NS1", type: aufx, sub: Xns1 }
+          - { target: ExclaMV2, name: "EXCLA MV2", type: aufx, sub: Xmv2 }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
@@ -219,6 +220,7 @@ jobs:
           - { target: ExclaDelay, name: "EXCLA DELAY" }
           - { target: ExclaFlanger, name: "EXCLA FLANGER" }
           - { target: ExclaNS1, name: "EXCLA NS1" }
+          - { target: ExclaMV2, name: "EXCLA MV2" }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
