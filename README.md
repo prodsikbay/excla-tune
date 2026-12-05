@@ -13,6 +13,7 @@
 - **EXCLA MOVEMENT** (Movement/Source/): AM / FM / rotation modulator in the spirit of the Waves MondoMod.
 - **EXCLA TAPE** (Tape/Source/): 1960s four-track tape machine and tape echo in the spirit of the Waves / Abbey Road J37.
 - **EXCLA PLATES** (Plates/Source/): four plate reverbs in the spirit of the Waves / Abbey Road Reverb Plates.
+- **EXCLA NICE VOX** (NiceVox/Source/): adaptive vocal smoother in the spirit of the Waves Silk Vocal.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -213,6 +214,22 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - Presets: Default, Vocal Plate, Snare Plate, Long Ballad, Dark Plate, Bright Air, Short Drum Plate, Vintage Drive,
   Sixties Send, Mono Plate.
 
+## EXCLA NICE VOX
+- The voice runs through a short-time spectrum (75 % overlap; latency 1024 samples at 44.1 / 48 kHz, reported). Each
+  bin is compared with the voice's own smooth outline around it; what sticks out (a resonance, harshness, a sibilant
+  whistle) is pulled down by as much as it sticks out, scaled by the band's amount. Left and right share the gains.
+- LOW 20-300 Hz (boom, mud, proximity; it also lowers a low end that is heavy for the voice type), MID 300 Hz-4 kHz
+  (narrowed with the two handles in the display), HIGH above 4 kHz: sibilance (peaks) or high (a broad shelf when the
+  top is too bright). MALE / FEMALE moves the band focus and the low / high targets.
+- The headphones in a knob play that band alone; DELTA plays what is removed; the dots switch bands off. DYN is a smooth
+  leveller after the smoothing (0 = off). The arrow under the display sets Speed and Precision.
+- Measured with tools/nicevox_render.cpp: transparent with every amount at 0 (error under 1e-7); MID at 100 takes 11 dB
+  off a 2.5 kHz resonance while the rest of the mids move 0.2 dB; HIGH takes 11 dB off a 7 kHz whistle; LOW lowers a
+  boomy low end by 12 dB; HIGH mode lowers a bright top by 11 dB; processed + delta equals the input; bypass is exact.
+  About 2% of one core at 96 kHz stereo.
+- Presets: Default, Gentle Polish, Rap Vocal, Female Pop, Harsh Singer, Boomy Mic, Sibilant Fix, Podcast Voice, Airy
+  Female, Level & Smooth.
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -254,7 +271,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3 ExclaPlates_AU ExclaPlates_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3 ExclaPlates_AU ExclaPlates_VST3 ExclaNiceVox_AU ExclaNiceVox_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -266,7 +283,7 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp), `TapeRender` (tools/tape_render.cpp) and `PlatesRender` (tools/plates_render.cpp): run each engine over raw audio with any settings.
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp), `TapeRender` (tools/tape_render.cpp), `PlatesRender` (tools/plates_render.cpp) and `NiceVoxRender` (tools/nicevox_render.cpp): run each engine over raw audio with any settings.
 - `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` / `UISnapshotExciter` and one per newer plugin (render each interface to PNG).
 
 ## Licences
