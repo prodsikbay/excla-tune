@@ -14,6 +14,7 @@
 - **EXCLA TAPE** (Tape/Source/): 1960s four-track tape machine and tape echo in the spirit of the Waves / Abbey Road J37.
 - **EXCLA PLATES** (Plates/Source/): four plate reverbs in the spirit of the Waves / Abbey Road Reverb Plates.
 - **EXCLA NICE VOX** (NiceVox/Source/): adaptive vocal smoother in the spirit of the Waves Silk Vocal.
+- **EXCLA DELAY** (Delay/Source/): analog-modelled tempo delay in the spirit of the Waves H-Delay.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -230,6 +231,24 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - Presets: Default, Gentle Polish, Rap Vocal, Female Pop, Harsh Singer, Boomy Mic, Sibilant Fix, Podcast Voice, Airy
   Female, Level & Smooth.
 
+## EXCLA DELAY
+- Two delay lines up to 8 s. DELAY is a note value (1/64T to 2 BAR) at the HOST tempo or at a BPM set on the display or
+  with TAP, or a free time of 1 ms to 4 s (MS). Small time changes glide like tape; jumps crossfade, so there is no click.
+- MODE: DUAL (left and right each echo themselves), PING PONG (the echoes alternate sides), L or R (one echo line,
+  heard on that side only). FEEDBACK 180 % is unity loop gain; above that the echoes build into a saturated runaway
+  that a soft clipper in the loop keeps bounded. HIPASS / LOPASS sit in the loop, so every repeat is filtered again
+  (LINK or the wheel moves both). MODULATION: 0.1 Hz to 6 kHz on the delay time (chorus to FM).
+- ANALOG off is clean (linear up to 0 dBFS); 1-4 add saturation and asymmetry, a darker tone, slow drift, hiss and (3, 4)
+  50 Hz hum to the echoes. LOFI band-limits the echo to about 320 Hz-3.3 kHz with a little drive. DRY / WET keeps the dry
+  at full level up to 50 % and the echoes at full level from 50 %. No latency.
+- Measured with tools/delay_render.cpp: the echo lands on the exact sample at unity (0.00 dB, filters open, analog off);
+  each repeat falls by the loop gain (-6.02 dB at FEEDBACK 90 %); ping pong and L / R keep the other side more than
+  60 dB down; DEPTH 100 at 1 Hz swings a 1 kHz echo by +-19 Hz; time jumps add no step larger than the signal's own;
+  FEEDBACK 200 stays under 0.4 (analog 4) or 1.6 (analog off) on loud noise; tails fade to silence. About 1.3% of one
+  core at 96 kHz stereo with everything on.
+- Presets: Default, Vocal Slap, Quarter Throw, Dotted Eighth, Ping Pong Eighths, Dub Echo, LoFi Phone, Chorus Slap,
+  Haas Widener, Tape Space.
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -271,7 +290,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3 ExclaPlates_AU ExclaPlates_VST3 ExclaNiceVox_AU ExclaNiceVox_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3 ExclaPlates_AU ExclaPlates_VST3 ExclaNiceVox_AU ExclaNiceVox_VST3 ExclaDelay_AU ExclaDelay_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -283,7 +302,7 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp), `TapeRender` (tools/tape_render.cpp), `PlatesRender` (tools/plates_render.cpp) and `NiceVoxRender` (tools/nicevox_render.cpp): run each engine over raw audio with any settings.
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp), `TapeRender` (tools/tape_render.cpp), `PlatesRender` (tools/plates_render.cpp), `NiceVoxRender` (tools/nicevox_render.cpp) and `DelayRender` (tools/delay_render.cpp): run each engine over raw audio with any settings.
 - `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` / `UISnapshotExciter` and one per newer plugin (render each interface to PNG).
 
 ## Licences
