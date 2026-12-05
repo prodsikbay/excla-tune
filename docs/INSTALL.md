@@ -2,7 +2,8 @@
 
 Every EXCLA AUDIO plugin installs together: EXCLA TUNE (pitch correction), EXCLA ESSER (de-esser), EXCLA 2A (opto
 compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCITER (vintage aural exciter), EXCLA EQP1A
-(program equalizer), EXCLA CHANNEL (channel strip), EXCLA DOUBLER (doubler), EXCLA SATURATOR (console saturation) and the newer ones as
+(program equalizer), EXCLA CHANNEL (channel strip), EXCLA DOUBLER (doubler), EXCLA SATURATOR (console saturation), EXCLA MOVEMENT
+(AM / FM / rotation modulator) and the newer ones as
 they arrive.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
@@ -18,7 +19,7 @@ they arrive.
 ### Logic Pro
 - Restart Logic. It checks new plugins on launch.
 - Each plugin: click an **Audio FX** slot → **Audio Units → EXCLA AUDIO →** the plugin (EXCLA TUNE, EXCLA ESSER,
-  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR ...). EXCLA TUNE goes on a vocal track.
+  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT ...). EXCLA TUNE goes on a vocal track.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -104,3 +105,11 @@ they arrive.
 - **COMPANDER** lifts quiet detail in one band before the drive: **HIGH** with 1.5k-3k for presence, **LOW** for weight.
 - **PRE EQ** shapes what gets driven (cut lows before REDD to keep it tight); **POST EQ** shapes the result.
 - **ROUTING** MONO drives only the centre of a stereo track and leaves the width clean.
+
+### EXCLA MOVEMENT
+- Default: a slow swirl (0.2 Hz) with tremolo, vibrato and rotation all on. Pick a preset (Vintage Tremolo, Rotary
+  Speaker, Chopper, Auto-Pan 8ths ...) or switch sections off with their **ON / OFF** buttons.
+- **SYNC** locks the LFO to Logic's tempo; the **×** menu then sets cycles per beat (×2.00 = eighths, ×4.00 = sixteenths).
+- **AM DEPTH** is tremolo, **FM DEPTH** vibrato. **CENTER** and **RANGE** place and sweep the sound around you; drag the
+  sphere to turn it. The chain button switches the rotation on and off.
+- **MIX** below 100 % blends the dry signal back in for subtler movement.
