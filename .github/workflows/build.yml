@@ -35,6 +35,7 @@ jobs:
           - { target: ExclaEQP1A,  name: "EXCLA EQP1A",  type: aufx, sub: Xeqp }
           - { target: ExclaChannel, name: "EXCLA CHANNEL", type: aufx, sub: Xchn }
           - { target: ExclaDoubler, name: "EXCLA DOUBLER", type: aufx, sub: Xdbl }
+          - { target: ExclaSaturator, name: "EXCLA SATURATOR", type: aufx, sub: Xsat }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
@@ -203,6 +204,7 @@ jobs:
           - { target: ExclaEQP1A,  name: "EXCLA EQP1A" }
           - { target: ExclaChannel, name: "EXCLA CHANNEL" }
           - { target: ExclaDoubler, name: "EXCLA DOUBLER" }
+          - { target: ExclaSaturator, name: "EXCLA SATURATOR" }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
