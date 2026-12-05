@@ -4,7 +4,7 @@ Every EXCLA AUDIO plugin installs together: EXCLA TUNE (pitch correction), EXCLA
 compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCITER (vintage aural exciter), EXCLA EQP1A
 (program equalizer), EXCLA CHANNEL (channel strip), EXCLA DOUBLER (doubler), EXCLA SATURATOR (console saturation), EXCLA MOVEMENT
 (AM / FM / rotation modulator), EXCLA TAPE (tape machine), EXCLA PLATES (plate reverb), EXCLA NICE VOX (vocal smoother), EXCLA DELAY
-(tempo delay), EXCLA FLANGER (tape flanger), EXCLA NS1 (noise suppressor), EXCLA MV2 (low / high level compressor), EXCLA VOCAL RIDER (automatic vocal rider), EXCLA EQ (parametric equalizer), EXCLA LIMITER (true peak limiter) and the newer ones as
+(tempo delay), EXCLA FLANGER (tape flanger), EXCLA NS1 (noise suppressor), EXCLA MV2 (low / high level compressor), EXCLA VOCAL RIDER (automatic vocal rider), EXCLA EQ (parametric equalizer), EXCLA LIMITER (true peak limiter), EXCLA AIR (dynamic air enhancer) and the newer ones as
 they arrive.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
@@ -20,7 +20,7 @@ they arrive.
 ### Logic Pro
 - Restart Logic. It checks new plugins on launch.
 - Each plugin: click an **Audio FX** slot → **Audio Units → EXCLA AUDIO →** the plugin (EXCLA TUNE, EXCLA ESSER,
-  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT, EXCLA TAPE, EXCLA PLATES, EXCLA NICE VOX, EXCLA DELAY, EXCLA FLANGER, EXCLA NS1, EXCLA MV2, EXCLA VOCAL RIDER, EXCLA EQ, EXCLA LIMITER ...). EXCLA TUNE goes on a vocal track.
+  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER, EXCLA SATURATOR, EXCLA MOVEMENT, EXCLA TAPE, EXCLA PLATES, EXCLA NICE VOX, EXCLA DELAY, EXCLA FLANGER, EXCLA NS1, EXCLA MV2, EXCLA VOCAL RIDER, EXCLA EQ, EXCLA LIMITER, EXCLA AIR ...). EXCLA TUNE goes on a vocal track.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -177,3 +177,10 @@ they arrive.
 - Keep True Peak Limiting on for anything that will be streamed or encoded. Turn Oversampling up (2x to 8x) if hard
   limiting sounds crunchy; it costs CPU and adds latency, which Logic compensates.
 - Dither only on the final bounce, at the bit depth of the file (16 bit for a CD master).
+
+### EXCLA AIR
+- Put it after your EQ and compression on a vocal, a bus or the mix. MID AIR brings a voice forward (presence), HIGH AIR
+  opens up the top (air). Start around 30 to 50 on a vocal and 10 to 25 on a mix.
+- It lifts quiet detail more than loud, bright parts, so it stays smooth; if the ess sounds still get too bright, put
+  EXCLA ESSER after it. Click the link to move both knobs together, and use TRIM to match the level when you compare
+  with POWER off.
