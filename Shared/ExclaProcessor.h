@@ -167,12 +167,11 @@ public:
         float defaultScale = 0.6f, minScale = 0.4f, maxScale = 1.0f;
         bool stereoOutForMono = false;   // allow mono in -> stereo out (doublers, reverbs, delays)
         const char* bypassId = "bypass";
+        bool sidechain = false;          // an optional sidechain input (off until the host routes something to it)
     };
 
     ProcessorBase (juce::AudioProcessorValueTreeState::ParameterLayout layout, Options o)
-        : AudioProcessor (BusesProperties()
-                              .withInput ("Input", juce::AudioChannelSet::stereo(), true)
-                              .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+        : AudioProcessor (busesFor (o)),
           apvts (*this, nullptr, o.stateType, std::move (layout)),
           options (o)
     {
@@ -189,6 +188,11 @@ public:
         const bool inOk = in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo();
         const bool outOk = out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo();
         if (! inOk || ! outOk) return false;
+        if (layouts.inputBuses.size() > 1)
+        {
+            const auto sc = layouts.getChannelSet (true, 1);
+            if (! sc.isDisabled() && sc != juce::AudioChannelSet::mono() && sc != juce::AudioChannelSet::stereo()) return false;
+        }
         if (in == out) return true;
         return options.stereoOutForMono && in == juce::AudioChannelSet::mono() && out == juce::AudioChannelSet::stereo();
     }
@@ -267,7 +271,7 @@ protected:
     int prepareBuffer (juce::AudioBuffer<float>& buffer) const
     {
         const int n = buffer.getNumSamples();
-        const int numIn = getTotalNumInputChannels(), numOut = getTotalNumOutputChannels();
+        const int numIn = getMainBusNumInputChannels(), numOut = getMainBusNumOutputChannels();
         if (numIn == 1 && numOut == 2 && buffer.getNumChannels() > 1) buffer.copyFrom (1, 0, buffer, 0, 0, n); // mono in: start both sides from the input
         else for (int c = numIn; c < numOut; ++c) buffer.clear (c, 0, n);
         return juce::jlimit (1, 2, juce::jmax (numIn, numOut));
@@ -286,6 +290,14 @@ protected:
     }
 
 private:
+    static BusesProperties busesFor (const Options& o)
+    {
+        auto b = BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true)
+                                  .withOutput ("Output", juce::AudioChannelSet::stereo(), true);
+        if (o.sidechain) b = b.withInput ("Sidechain", juce::AudioChannelSet::stereo(), false);
+        return b;
+    }
+
     static void setNorm (juce::RangedAudioParameter& p, float norm)
     {
         p.beginChangeGesture();
