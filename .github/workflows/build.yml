@@ -9,22 +9,31 @@ on:
 
 env:
   BUILD_TYPE: Release
-  # every plugin in this repository, separated by ";": <CMake target>|<product name>|<AU type>|<AU subtype>
-  PLUGINS: "ExclaTune|EXCLA TUNE|aumf|Xtun;ExclaEsser|EXCLA ESSER|aufx|Xess;Excla2A|EXCLA 2A|aufx|Xla2;Excla76|EXCLA 76|aufx|X176"
 
+# Every plugin builds and is validated in its own job (in parallel); the package jobs then collect them.
+# To add a plugin, add one line to both plugin lists below.
 jobs:
   macos:
-    name: macOS (AU + VST3, Apple Silicon + Intel)
+    name: macOS ${{ matrix.name }}
     # Intel runner: GitHub's Apple Silicon runners are short of capacity; the build is universal either way
     runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: ExclaTune,  name: "EXCLA TUNE",  type: aumf, sub: Xtun }
+          - { target: ExclaEsser, name: "EXCLA ESSER", type: aufx, sub: Xess }
+          - { target: Excla2A,    name: "EXCLA 2A",    type: aufx, sub: Xla2 }
+          - { target: Excla76,    name: "EXCLA 76",    type: aufx, sub: X176 }
+          - { target: ExclaMB,    name: "EXCLA MB",    type: aufx, sub: Xmbd }
     env:
-      # Optional: add these repository secrets to get a signed, notarised installer (Apple Developer Program)
+      TGT: ${{ matrix.target }}
+      NAME: ${{ matrix.name }}
+      AUTYPE: ${{ matrix.type }}
+      AUSUB: ${{ matrix.sub }}
+      # Optional: add these repository secrets to get Developer ID signed plugins and a notarised installer
       MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
       MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
-      MACOS_INSTALLER_CERT_P12: ${{ secrets.MACOS_INSTALLER_CERT_P12 }}
-      APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -32,21 +41,12 @@ jobs:
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=$BUILD_TYPE -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DEXCLA_DEV_TOOLS=ON
 
       - name: Build
-        run: |
-          cmake --build build --config $BUILD_TYPE --parallel 4 --target \
-            ExclaTune_AU ExclaTune_VST3 ExclaTune_Standalone \
-            ExclaEsser_AU ExclaEsser_VST3 ExclaEsser_Standalone \
-            Excla2A_AU Excla2A_VST3 Excla2A_Standalone \
-            Excla76_AU Excla76_VST3 Excla76_Standalone HostCheck
+        run: cmake --build build --config $BUILD_TYPE --parallel 4 --target ${TGT}_AU ${TGT}_VST3 ${TGT}_Standalone HostCheck
 
-      - name: Check universal binaries
-        run: |
-          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
-            IFS='|' read -r tgt name type sub <<< "$p"
-            lipo -info "build/${tgt}_artefacts/$BUILD_TYPE/AU/$name.component/Contents/MacOS/$name"
-          done
+      - name: Check universal binary
+        run: lipo -info "build/${TGT}_artefacts/$BUILD_TYPE/AU/$NAME.component/Contents/MacOS/$NAME"
 
-      - name: Import Developer ID certificates
+      - name: Import Developer ID certificate
         if: env.MACOS_CERT_P12 != ''
         run: |
           KEYCHAIN=build.keychain
@@ -55,12 +55,8 @@ jobs:
           security unlock-keychain -p ci "$KEYCHAIN"
           echo "$MACOS_CERT_P12" | base64 --decode > app.p12
           security import app.p12 -k "$KEYCHAIN" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
-          if [ -n "$MACOS_INSTALLER_CERT_P12" ]; then
-            echo "$MACOS_INSTALLER_CERT_P12" | base64 --decode > installer.p12
-            security import installer.p12 -k "$KEYCHAIN" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/productsign
-          fi
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k ci "$KEYCHAIN"
-          rm -f app.p12 installer.p12
+          rm -f app.p12
 
       - name: Code sign
         run: |
@@ -70,67 +66,94 @@ jobs:
           else
             ID="-"; OPTS=""   # ad-hoc: fine for your own Mac, not for sharing
           fi
-          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
-            IFS='|' read -r tgt name type sub <<< "$p"
-            ART="build/${tgt}_artefacts/$BUILD_TYPE"
-            for b in "$ART/AU/$name.component" "$ART/VST3/$name.vst3" "$ART/Standalone/$name.app"; do
-              codesign --force --deep $OPTS --sign "$ID" "$b"; codesign --verify --deep --strict "$b"
-            done
+          ART="build/${TGT}_artefacts/$BUILD_TYPE"
+          for b in "$ART/AU/$NAME.component" "$ART/VST3/$NAME.vst3" "$ART/Standalone/$NAME.app"; do
+            codesign --force --deep $OPTS --sign "$ID" "$b"; codesign --verify --deep --strict "$b"
           done
 
-      - name: Validate Audio Units (auval, same check Logic Pro runs)
+      - name: Validate Audio Unit (auval, same check Logic Pro runs)
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
-          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
-            IFS='|' read -r tgt name type sub <<< "$p"
-            cp -R "build/${tgt}_artefacts/$BUILD_TYPE/AU/$name.component" ~/Library/Audio/Plug-Ins/Components/
-          done
+          cp -R "build/${TGT}_artefacts/$BUILD_TYPE/AU/$NAME.component" ~/Library/Audio/Plug-Ins/Components/
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           sleep 2
           auval -a | grep -i "Excl" || true
-          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
-            IFS='|' read -r tgt name type sub <<< "$p"
-            auval -strict -v "$type" "$sub" Excl
-          done
+          auval -strict -v "$AUTYPE" "$AUSUB" Excl
 
       - name: Host stress test (load, process, automation, state, editor)
         run: |
           HC="build/HostCheck_artefacts/$BUILD_TYPE/HostCheck"
-          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
-            IFS='|' read -r tgt name type sub <<< "$p"
-            VST3="build/${tgt}_artefacts/$BUILD_TYPE/VST3/$name.vst3"
-            echo "=== $name"
-            if ! "$HC" "$VST3"; then
-              echo "::group::Backtrace ($name)"
-              lldb --batch -o run -k "thread backtrace all" -k quit -- "$HC" "$VST3" || true
-              echo "::endgroup::"
-              exit 1
-            fi
-          done
+          VST3="build/${TGT}_artefacts/$BUILD_TYPE/VST3/$NAME.vst3"
+          echo "=== $NAME"
+          if ! "$HC" "$VST3"; then
+            echo "::group::Backtrace ($NAME)"
+            lldb --batch -o run -k "thread backtrace all" -k quit -- "$HC" "$VST3" || true
+            echo "::endgroup::"
+            exit 1
+          fi
 
       - name: pluginval (industry validation suite)
         continue-on-error: true
         run: |
           curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
           unzip -q pluginval.zip
-          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
-            IFS='|' read -r tgt name type sub <<< "$p"
-            pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --validate-in-process --output-dir pluginval-logs \
-              --validate "build/${tgt}_artefacts/$BUILD_TYPE/VST3/$name.vst3"
-          done
+          pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --validate-in-process --output-dir pluginval-logs \
+            --validate "build/${TGT}_artefacts/$BUILD_TYPE/VST3/$NAME.vst3"
+
+      - name: Package
+        run: |
+          ART="build/${TGT}_artefacts/$BUILD_TYPE"
+          mkdir -p out
+          COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf "out/${NAME// /-}-AU.tar.gz" -C "$ART/AU" "$NAME.component"
+          COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf "out/${NAME// /-}-VST3.tar.gz" -C "$ART/VST3" "$NAME.vst3"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.target }}
+          path: out/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pluginval-logs-mac-${{ matrix.target }}
+          path: pluginval-logs
+          if-no-files-found: ignore
+
+  macos-package:
+    name: macOS package (all plugins)
+    needs: macos
+    runs-on: macos-15-intel
+    env:
+      MACOS_INSTALLER_CERT_P12: ${{ secrets.MACOS_INSTALLER_CERT_P12 }}
+      MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mac-*
+          merge-multiple: true
+          path: parts
 
       - name: Build installer
         run: |
           mkdir -p pkgroot/Library/Audio/Plug-Ins/Components pkgroot/Library/Audio/Plug-Ins/VST3
-          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
-            IFS='|' read -r tgt name type sub <<< "$p"
-            ART="build/${tgt}_artefacts/$BUILD_TYPE"
-            cp -R "$ART/AU/$name.component" pkgroot/Library/Audio/Plug-Ins/Components/
-            cp -R "$ART/VST3/$name.vst3" pkgroot/Library/Audio/Plug-Ins/VST3/
-          done
+          for f in parts/*-AU.tar.gz; do tar -xzf "$f" -C pkgroot/Library/Audio/Plug-Ins/Components; done
+          for f in parts/*-VST3.tar.gz; do tar -xzf "$f" -C pkgroot/Library/Audio/Plug-Ins/VST3; done
+          ls pkgroot/Library/Audio/Plug-Ins/Components pkgroot/Library/Audio/Plug-Ins/VST3
           VERSION=$(grep -m1 "project(EXCLA_AUDIO VERSION" CMakeLists.txt | sed -E 's/.*VERSION ([0-9.]+).*/\1/')
           pkgbuild --root pkgroot --identifier com.exclaaudio.plugins.pkg --version "$VERSION" --install-location / "EXCLA AUDIO Plugins.pkg"
           if [ -n "$MACOS_INSTALLER_CERT_P12" ]; then
+            KEYCHAIN=build.keychain
+            security create-keychain -p ci "$KEYCHAIN"
+            security default-keychain -s "$KEYCHAIN"
+            security unlock-keychain -p ci "$KEYCHAIN"
+            echo "$MACOS_INSTALLER_CERT_P12" | base64 --decode > installer.p12
+            security import installer.p12 -k "$KEYCHAIN" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/productsign
+            rm -f installer.p12
             IID=$(security find-identity -v | grep "Developer ID Installer" | head -1 | awk -F'"' '{print $2}')
             productsign --sign "$IID" "EXCLA AUDIO Plugins.pkg" "signed.pkg" && mv "signed.pkg" "EXCLA AUDIO Plugins.pkg"
           fi
@@ -142,35 +165,34 @@ jobs:
           xcrun stapler staple "EXCLA AUDIO Plugins.pkg"
 
       - name: Package
-        if: always()
         run: |
           OUT="dist/EXCLA AUDIO"
           mkdir -p "$OUT"
-          if [ -f "EXCLA AUDIO Plugins.pkg" ]; then cp "EXCLA AUDIO Plugins.pkg" "$OUT/"; fi
+          cp "EXCLA AUDIO Plugins.pkg" "$OUT/"
           cp docs/INSTALL.md "$OUT/"
-          IFS=';' read -ra LIST <<< "$PLUGINS"; for p in "${LIST[@]}"; do
-            IFS='|' read -r tgt name type sub <<< "$p"
-            AU="build/${tgt}_artefacts/$BUILD_TYPE/AU/$name.component"
-            if [ -d "$AU" ]; then COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf "$OUT/${name// /-}-AU.tar.gz" -C "$(dirname "$AU")" "$name.component"; fi
-          done
+          cp parts/*-AU.tar.gz "$OUT/"
           cd dist && ditto -c -k --norsrc --keepParent "EXCLA AUDIO" "EXCLA-AUDIO-mac.zip"
 
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: EXCLA-AUDIO-mac
           path: dist/EXCLA-AUDIO-mac.zip
 
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: pluginval-logs-mac
-          path: pluginval-logs
-          if-no-files-found: ignore
-
   windows:
-    name: Windows (VST3)
+    name: Windows ${{ matrix.name }}
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: ExclaTune,  name: "EXCLA TUNE" }
+          - { target: ExclaEsser, name: "EXCLA ESSER" }
+          - { target: Excla2A,    name: "EXCLA 2A" }
+          - { target: Excla76,    name: "EXCLA 76" }
+          - { target: ExclaMB,    name: "EXCLA MB" }
+    env:
+      TGT: ${{ matrix.target }}
+      NAME: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
 
@@ -178,16 +200,12 @@ jobs:
         run: cmake -S . -B build -DEXCLA_DEV_TOOLS=ON
 
       - name: Build
-        run: cmake --build build --config Release --parallel 4 --target ExclaTune_VST3 ExclaEsser_VST3 Excla2A_VST3 Excla76_VST3 HostCheck
+        shell: bash
+        run: cmake --build build --config Release --parallel 4 --target ${TGT}_VST3 HostCheck
 
       - name: Host stress test
         shell: bash
-        run: |
-          for p in "ExclaTune|EXCLA TUNE" "ExclaEsser|EXCLA ESSER" "Excla2A|EXCLA 2A" "Excla76|EXCLA 76"; do
-            IFS='|' read -r tgt name <<< "$p"
-            echo "=== $name"
-            build/HostCheck_artefacts/Release/HostCheck.exe "build/${tgt}_artefacts/Release/VST3/$name.vst3"
-          done
+        run: build/HostCheck_artefacts/Release/HostCheck.exe "build/${TGT}_artefacts/Release/VST3/$NAME.vst3"
 
       - name: pluginval
         continue-on-error: true
@@ -195,25 +213,39 @@ jobs:
         run: |
           curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
           unzip -q pluginval.zip
-          for p in "ExclaTune|EXCLA TUNE" "ExclaEsser|EXCLA ESSER" "Excla2A|EXCLA 2A" "Excla76|EXCLA 76"; do
-            IFS='|' read -r tgt name <<< "$p"
-            ./pluginval.exe --strictness-level 5 --validate-in-process --output-dir pluginval-logs --validate "build/${tgt}_artefacts/Release/VST3/$name.vst3"
-          done
+          ./pluginval.exe --strictness-level 5 --validate-in-process --output-dir pluginval-logs --validate "build/${TGT}_artefacts/Release/VST3/$NAME.vst3"
 
       - name: Package
-        if: always()
         shell: bash
         run: |
-          mkdir -p "dist/EXCLA AUDIO"
-          for p in "ExclaTune|EXCLA TUNE" "ExclaEsser|EXCLA ESSER" "Excla2A|EXCLA 2A" "Excla76|EXCLA 76"; do
-            IFS='|' read -r tgt name <<< "$p"
-            cp -r "build/${tgt}_artefacts/Release/VST3/$name.vst3" "dist/EXCLA AUDIO/" || true
-          done
-          cp docs/INSTALL.md "dist/EXCLA AUDIO/"
-          cd dist && 7z a "EXCLA-AUDIO-windows.zip" "EXCLA AUDIO"
+          mkdir -p out
+          cp -r "build/${TGT}_artefacts/Release/VST3/$NAME.vst3" out/
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        with:
+          name: win-${{ matrix.target }}
+          path: out/
+
+  windows-package:
+    name: Windows package (all plugins)
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: win-*
+          merge-multiple: true
+          path: "dist/EXCLA AUDIO"
+
+      - name: Package
+        run: |
+          cp docs/INSTALL.md "dist/EXCLA AUDIO/"
+          ls "dist/EXCLA AUDIO"
+          cd dist && zip -qr EXCLA-AUDIO-windows.zip "EXCLA AUDIO"
+
+      - uses: actions/upload-artifact@v4
         with:
           name: EXCLA-AUDIO-windows
           path: dist/EXCLA-AUDIO-windows.zip
@@ -221,13 +253,15 @@ jobs:
   release:
     name: Publish release (tags only)
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [ macos, windows ]
+    needs: [ macos-package, windows-package ]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
-        with: { path: artifacts }
+        with:
+          pattern: EXCLA-AUDIO-*
+          path: artifacts
       - uses: softprops/action-gh-release@v2
         with:
           files: |
