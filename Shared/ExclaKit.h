@@ -640,12 +640,23 @@ public:
         : att (p, [this] (float v) { on = juce::roundToInt (v) == index; repaint(); }), index (choiceIndex), label (text), px (fontPx), corner (radius)
     { att.sendInitialUpdate(); }
 
+    bool outlineWhenOn = false;   // show the selection as a lime outline instead of a lime fill
+    std::function<void (juce::Graphics&, juce::Rectangle<float>, bool)> icon;
+
     void paint (juce::Graphics& g) override
     {
         const auto r = getLocalBounds().toFloat().reduced (2.0f);
-        if (on) { juce::Path p; p.addRoundedRectangle (r, corner); juce::DropShadow (col::lime.withAlpha (0.5f), 10, { 0, 2 }).drawForPath (g, p); }
-        draw::chrome (g, r, corner, on, down);
-        draw::text (g, label, r, Fonts::inter (px, on ? 800 : 700), col::ink);
+        const bool fill = on && ! outlineWhenOn;
+        if (on) { juce::Path p; p.addRoundedRectangle (r, corner); juce::DropShadow (col::lime.withAlpha (outlineWhenOn ? 0.35f : 0.5f), 10, { 0, 2 }).drawForPath (g, p); }
+        draw::chrome (g, r, corner, fill, down);
+        if (on && outlineWhenOn) { g.setColour (col::lime); g.drawRoundedRectangle (r.reduced (1.0f), corner, 2.5f); }
+        if (icon) { icon (g, r, on); return; }
+        g.setColour (col::ink);
+        g.setFont (Fonts::inter (px, on ? 800 : 700));
+        const auto lines = juce::StringArray::fromLines (label);
+        const float lh = px * 1.15f;
+        float y = r.getCentreY() - lh * (float) lines.size() * 0.5f;
+        for (const auto& l : lines) { g.drawText (l, juce::Rectangle<float> (r.getX(), y, r.getWidth(), lh), juce::Justification::centred, false); y += lh; }
     }
     void mouseDown (const juce::MouseEvent&) override { down = true; repaint(); }
     void mouseUp (const juce::MouseEvent& e) override
@@ -661,6 +672,80 @@ private:
     juce::String label;
     float px, corner;
     bool on = false, down = false;
+};
+
+//==============================================================================
+// Small pill switch for a bool parameter: knob on the right and a lime track when on.
+class PillToggle final : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    explicit PillToggle (juce::RangedAudioParameter& p) : att (p, [this] (float v) { on = v > 0.5f; repaint(); }) { att.sendInitialUpdate(); }
+    void paint (juce::Graphics& g) override
+    {
+        const auto r = getLocalBounds().toFloat().reduced (1.5f);
+        const float rad = r.getHeight() * 0.5f;
+        juce::Path p; p.addRoundedRectangle (r, rad);
+        juce::DropShadow (juce::Colours::black.withAlpha (0.12f), 4, { 0, 1 }).drawForPath (g, p);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffe2e5e8), 0, r.getY(), juce::Colours::white, 0, r.getBottom(), false));
+        g.fillPath (p);
+        if (on)
+        {
+            juce::Path lit; lit.addRoundedRectangle (r.withWidth (r.getWidth() * 0.62f), rad);
+            g.setGradientFill (juce::ColourGradient (col::limeHi, 0, r.getY(), col::lime, 0, r.getBottom(), false));
+            g.fillPath (lit);
+        }
+        g.setColour (col::border); g.strokePath (p, juce::PathStrokeType (1.0f));
+        const float d = r.getHeight() - 2.0f;
+        const auto k = juce::Rectangle<float> (on ? r.getRight() - d - 1.0f : r.getX() + 1.0f, r.getY() + 1.0f, d, d);
+        juce::DropShadow (juce::Colours::black.withAlpha (0.25f), 4, { 0, 1 }).drawForRectangle (g, k.toNearestInt());
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white, k.getX(), k.getY(), juce::Colour (0xffd5d9dd), k.getRight(), k.getBottom(), false));
+        g.fillEllipse (k);
+        g.setColour (juce::Colour (0xffb0b6bc)); g.drawEllipse (k, 0.8f);
+    }
+    void mouseUp (const juce::MouseEvent& e) override { if (getLocalBounds().contains (e.getPosition())) att.setValueAsCompleteGesture (on ? 0.0f : 1.0f); }
+
+private:
+    juce::ParameterAttachment att;
+    bool on = false;
+};
+
+//==============================================================================
+// Console fader (attach with a SliderAttachment): a slot and a white cap with a lime line.
+class Fader final : public juce::Slider
+{
+public:
+    Fader() : juce::Slider (juce::Slider::LinearVertical, juce::Slider::NoTextBox)
+    {
+        setVelocityBasedMode (false);
+        setSliderSnapsToMousePosition (false);   // drags move the cap from where it is
+    }
+    float slotX = 0.5f;           // slot position as a share of the width
+    float capW = 52.0f, capH = 104.0f;
+    float topPad = 0.0f, bottomPad = 0.0f;   // travel insets (the cap centre runs from topPad to height - bottomPad)
+
+    float yForProportion (float p) const { return topPad + (1.0f - p) * ((float) getHeight() - topPad - bottomPad); }
+    void paint (juce::Graphics& g) override
+    {
+        const auto r = getLocalBounds().toFloat();
+        const float x = r.getWidth() * slotX;
+        const auto slot = juce::Rectangle<float> (x - 4.5f, topPad - 14.0f, 9.0f, r.getHeight() - topPad - bottomPad + 28.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.8f)); g.fillRoundedRectangle (slot.expanded (2.0f), 6.0f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2a2d31), slot.getX(), 0, juce::Colour (0xff111214), slot.getRight(), 0, false));
+        g.fillRoundedRectangle (slot, 4.5f);
+        const float y = yForProportion ((float) valueToProportionOfLength (getValue()));
+        const auto cap = juce::Rectangle<float> (x - capW * 0.5f, y - capH * 0.5f, capW, capH);
+        juce::Path p; p.addRoundedRectangle (cap, 8.0f);
+        juce::DropShadow (juce::Colours::black.withAlpha (0.35f), 10, { 0, 4 }).drawForPath (g, p);
+        juce::ColourGradient cg (juce::Colours::white, 0, cap.getY(), juce::Colour (0xffd2d6db), 0, cap.getBottom(), false);
+        cg.addColour (0.45, juce::Colour (0xfff2f3f5));
+        cg.addColour (0.55, juce::Colour (0xffe1e4e8));
+        g.setGradientFill (cg); g.fillPath (p);
+        g.setColour (juce::Colour (0xffaeb4ba)); g.strokePath (p, juce::PathStrokeType (1.0f));
+        g.setColour (juce::Colours::white); g.drawLine (cap.getX() + 6.0f, cap.getY() + 3.0f, cap.getRight() - 6.0f, cap.getY() + 3.0f, 1.5f);
+        g.setColour (col::lime.withAlpha (0.4f)); g.fillRoundedRectangle (cap.getCentreX() - capW * 0.32f, y - 4.0f, capW * 0.64f, 8.0f, 4.0f);
+        g.setColour (col::lime); g.fillRoundedRectangle (cap.getCentreX() - capW * 0.3f, y - 2.0f, capW * 0.6f, 4.0f, 2.0f);
+    }
+    void mouseDown (const juce::MouseEvent& e) override { setMouseDragSensitivity (e.mods.isShiftDown() ? 1200 : 300); juce::Slider::mouseDown (e); }
 };
 
 //==============================================================================
