@@ -16,6 +16,7 @@
 - **EXCLA NICE VOX** (NiceVox/Source/): adaptive vocal smoother in the spirit of the Waves Silk Vocal.
 - **EXCLA DELAY** (Delay/Source/): analog-modelled tempo delay in the spirit of the Waves H-Delay.
 - **EXCLA FLANGER** (Flanger/Source/): tape flanger in the spirit of the Waves MetaFlanger.
+- **EXCLA NS1** (NS1/Source/): one-fader noise suppressor in the spirit of the Waves NS1.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -263,6 +264,21 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - Presets: Default, Jet Through-Zero, Vocal Shimmer, Classic Tape Flange, Wide Stereo Sweep, Metallic Resonance, Slow
   Bar Sweep, Chorus Flange, Static Comb, Thin Jet (High Pass).
 
+## EXCLA NS1
+- One fader (0-100). The signal runs through a short-time spectrum (latency one frame: 1024 samples at 44.1/48 kHz, 2048
+  at 88.2/96 kHz). The noise floor is learned continuously in every bin: it follows the quietest moments down at once and
+  creeps up at 5 dB a second, so steady noise (hiss, hum, room tone, fans) is learned while a voice, which comes and goes,
+  is not. Each bin gets a Wiener gain from a decision-directed signal-to-noise estimate (smooth, not "musical", residue);
+  the fader raises the over-subtraction from 1 to 2.5 and the deepest cut from 0 to -42 dB. At 0 the sound passes
+  untouched. Nothing is cut until the floor can be trusted: after a moment of steady sound, the first pause, or 3 s.
+  Frames that touch digital silence (edits, dropouts) teach it nothing. Left and right share one set of gains.
+- The meter shows the energy removed (0 to -48 dB), the readout under it the same in numbers.
+- Measured with tools/ns1_render.cpp: steady white noise drops by 10.5 / 21.0 / 31.5 / 41.9 dB at 25 / 50 / 75 / 100 (the
+  meter agrees); a voice in noise keeps its level within 0.1 dB while its pauses drop 16 dB (fader 40) or 28 dB (fader 70);
+  from a cold start the first syllable is untouched and noise alone is learned within half a second; a noise 15 dB louder
+  is learned within seconds; a held note keeps its level; about 2% of one core at 96 kHz stereo.
+- Presets: Default (0), Gentle, Light Clean, Vocal Booth, Podcast, Home Mic, Noisy Room, Fan & AC, Heavy, Maximum (100).
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -304,7 +320,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3 ExclaPlates_AU ExclaPlates_VST3 ExclaNiceVox_AU ExclaNiceVox_VST3 ExclaDelay_AU ExclaDelay_VST3 ExclaFlanger_AU ExclaFlanger_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3 ExclaPlates_AU ExclaPlates_VST3 ExclaNiceVox_AU ExclaNiceVox_VST3 ExclaDelay_AU ExclaDelay_VST3 ExclaFlanger_AU ExclaFlanger_VST3 ExclaNS1_AU ExclaNS1_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -316,7 +332,7 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp), `TapeRender` (tools/tape_render.cpp), `PlatesRender` (tools/plates_render.cpp), `NiceVoxRender` (tools/nicevox_render.cpp), `DelayRender` (tools/delay_render.cpp) and `FlangerRender` (tools/flanger_render.cpp): run each engine over raw audio with any settings.
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp), `TapeRender` (tools/tape_render.cpp), `PlatesRender` (tools/plates_render.cpp), `NiceVoxRender` (tools/nicevox_render.cpp), `DelayRender` (tools/delay_render.cpp), `FlangerRender` (tools/flanger_render.cpp) and `NS1Render` (tools/ns1_render.cpp): run each engine over raw audio with any settings.
 - `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` / `UISnapshotExciter` and one per newer plugin (render each interface to PNG).
 
 ## Licences
