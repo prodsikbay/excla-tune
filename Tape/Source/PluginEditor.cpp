@@ -485,7 +485,8 @@ void ExclaTapeEditor::TimeDisplay::mouseDoubleClick (const juce::MouseEvent&)
     editor->setFont (Fonts::inter (18.0f, 700));
     editor->setText (juce::String (juce::roundToInt (timeParam.convertFrom0to1 (timeParam.getValue()))), false);
     editor->selectAll();
-    auto close = [this] { juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<TimeDisplay> (this)] { if (safe != nullptr) { safe->editor.reset(); safe->repaint(); } }); };
+    // (the SafePointer is made here, outside any lambda: MSVC mis-reads 'this' in a nested init-capture)
+    auto close = [safe = juce::Component::SafePointer<TimeDisplay> (this)] { juce::MessageManager::callAsync ([safe] { if (safe != nullptr) { safe->editor.reset(); safe->repaint(); } }); };
     editor->onReturnKey = [this, close]
     {
         const float ms = editor->getText().retainCharacters ("0123456789.").getFloatValue();
