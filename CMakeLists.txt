@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
 # EXCLA AUDIO plugins (EXCLA TUNE, ESSER, 2A, 76, MB, EXCITER, EQP1A, CHANNEL, DOUBLER, SATURATOR ...), sharing one brand (Shared/) and one font set
-project(EXCLA_AUDIO VERSION 1.19.0 LANGUAGES C CXX)
+project(EXCLA_AUDIO VERSION 1.20.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -283,6 +283,9 @@ excla_plugin(ExclaVocalRider VocalRider "EXCLA VOCAL RIDER" Xvrd "Automatic voca
 # EXCLA EQ: six band parametric equalizer (FabFilter Pro-Q style)
 excla_plugin(ExclaEQ EQ "EXCLA EQ" Xeq1 "Parametric equalizer" EQ)
 
+# EXCLA LIMITER: true peak lookahead limiter (FabFilter Pro-L style)
+excla_plugin(ExclaLimiter Limiter "EXCLA LIMITER" Xlim "True peak limiter" Dynamics)
+
 #==============================================================================
 # Offline engine test tools (no JUCE)
 add_executable(EngineRender tools/render.cpp)
@@ -306,6 +309,7 @@ add_executable(NS1Render tools/ns1_render.cpp)
 add_executable(MV2Render tools/mv2_render.cpp)
 add_executable(VocalRiderRender tools/vocalrider_render.cpp)
 add_executable(EQRender tools/eq_render.cpp)
+add_executable(LimiterRender tools/limiter_render.cpp)
 
 # ---- developer tools (off by default): plugin host stress test and interface snapshots
 option(EXCLA_DEV_TOOLS "Build HostCheck and the UI snapshot tools" OFF)
