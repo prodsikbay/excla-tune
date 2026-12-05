@@ -10,6 +10,11 @@ on:
 env:
   BUILD_TYPE: Release
 
+# a newer push to main replaces a run that is still going (each run builds every plugin)
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+
 # Every plugin builds and is validated in its own job (in parallel); the package jobs then collect them.
 # To add a plugin, add one line to both plugin lists below.
 jobs:
@@ -27,6 +32,7 @@ jobs:
           - { target: Excla76,    name: "EXCLA 76",    type: aufx, sub: X176 }
           - { target: ExclaMB,    name: "EXCLA MB",    type: aufx, sub: Xmbd }
           - { target: ExclaExciter, name: "EXCLA EXCITER", type: aufx, sub: Xexc }
+          - { target: ExclaEQP1A,  name: "EXCLA EQP1A",  type: aufx, sub: Xeqp }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
@@ -192,6 +198,7 @@ jobs:
           - { target: Excla76,    name: "EXCLA 76" }
           - { target: ExclaMB,    name: "EXCLA MB" }
           - { target: ExclaExciter, name: "EXCLA EXCITER" }
+          - { target: ExclaEQP1A,  name: "EXCLA EQP1A" }
     env:
       TGT: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
