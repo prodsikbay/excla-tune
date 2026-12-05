@@ -61,6 +61,9 @@ int main (int argc, char** argv)
         {
             juce::AudioProcessor::BusesLayout layout;
             layout.inputBuses.add (set); layout.outputBuses.add (set);
+            // extra buses (a sidechain) stay off, as a host leaves them until something is routed there
+            while (layout.inputBuses.size() < inst->getBusCount (true)) layout.inputBuses.add (juce::AudioChannelSet::disabled());
+            while (layout.outputBuses.size() < inst->getBusCount (false)) layout.outputBuses.add (juce::AudioChannelSet::disabled());
             inst->releaseResources();
             const bool ok = inst->setBusesLayout (layout);
             check (ok, "layout " + set.getDescription() + " supported");
@@ -97,6 +100,41 @@ int main (int argc, char** argv)
                 check (finite && peak < 64.0f, juce::String (sr) + " Hz " + set.getDescription() + " block " + juce::String (block)
                                                   + (automate ? " +automation" : "") + " finite, peak " + juce::String (peak, 3));
             }
+        }
+
+        // a sidechain, when there is one: switched on and fed
+        if (inst->getBusCount (true) > 1)
+        {
+            juce::AudioProcessor::BusesLayout layout;
+            layout.inputBuses.add (juce::AudioChannelSet::stereo()); layout.inputBuses.add (juce::AudioChannelSet::stereo());
+            layout.outputBuses.add (juce::AudioChannelSet::stereo());
+            inst->releaseResources();
+            const bool ok = inst->setBusesLayout (layout);
+            check (ok, "sidechain (stereo) accepted");
+            if (ok)
+            {
+                inst->setRateAndBufferSizeDetails (sr, 512);
+                inst->prepareToPlay (sr, 512);
+                juce::AudioBuffer<float> buf (4, 512);
+                juce::MidiBuffer midi;
+                bool finite = true; float peak = 0.0f;
+                for (int pos = 0; pos + 512 <= source.getNumSamples(); pos += 512)
+                {
+                    for (int c = 0; c < 4; ++c) buf.copyFrom (c, 0, source, 0, pos, 512);
+                    inst->processBlock (buf, midi);
+                    for (int c = 0; c < 2; ++c)
+                    {
+                        const float* r = buf.getReadPointer (c);
+                        for (int i = 0; i < 512; ++i) { finite &= std::isfinite (r[i]); peak = juce::jmax (peak, std::abs (r[i])); }
+                    }
+                }
+                check (finite && peak < 64.0f, juce::String (sr) + " Hz with the sidechain on: finite, peak " + juce::String (peak, 3));
+            }
+            juce::AudioProcessor::BusesLayout plain;
+            plain.inputBuses.add (juce::AudioChannelSet::stereo()); plain.inputBuses.add (juce::AudioChannelSet::disabled());
+            plain.outputBuses.add (juce::AudioChannelSet::stereo());
+            inst->releaseResources();
+            inst->setBusesLayout (plain);
         }
 
         // state round trip: save, scramble, restore, save again and compare
