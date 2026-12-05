@@ -2,7 +2,7 @@
 
 Every EXCLA AUDIO plugin installs together: EXCLA TUNE (pitch correction), EXCLA ESSER (de-esser), EXCLA 2A (opto
 compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCITER (vintage aural exciter), EXCLA EQP1A
-(program equalizer), EXCLA CHANNEL (channel strip) and the newer ones as they arrive.
+(program equalizer), EXCLA CHANNEL (channel strip), EXCLA DOUBLER (doubler) and the newer ones as they arrive.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
 
@@ -17,7 +17,7 @@ compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCI
 ### Logic Pro
 - Restart Logic. It checks new plugins on launch.
 - Each plugin: click an **Audio FX** slot → **Audio Units → EXCLA AUDIO →** the plugin (EXCLA TUNE, EXCLA ESSER,
-  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL ...). EXCLA TUNE goes on a vocal track.
+  EXCLA 2A, EXCLA 76, EXCLA MB, EXCLA EXCITER, EXCLA EQP1A, EXCLA CHANNEL, EXCLA DOUBLER ...). EXCLA TUNE goes on a vocal track.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -88,3 +88,11 @@ compressor), EXCLA 76 (FET compressor), EXCLA MB (six-band dynamics), EXCLA EXCI
 - Compressor: pick a **RATIO**, lower **THRESHOLD** until the LEDs show a few dB of reduction; make-up is automatic.
 - Expander / gate: raise **RANGE**, set **THRESHOLD** just above the noise, switch **GATE** for a hard gate.
 - **DYN TO CH.OUT** puts the dynamics after the EQ; the fader sets the output.
+
+### EXCLA DOUBLER
+- Put it on a mono or stereo track (in Logic a mono track can use the Mono -> Stereo version for a wide double).
+- Default: two voices detuned 6 cents apart, 9.4 and 23.7 ms late, panned half left and right. Lower the voice
+  **GAIN** to tuck the doubles behind the lead, or pick a preset (Tight Double, Wide Vocal, Backing Stack ...).
+- Drag the dots in the graphs: **SPATIAL** sets pan and level, **DELAY** sets delay and detune.
+- **ALIGN** YES lets a voice sit right on the original (Logic compensates the 7 ms). **RANGE** 20 Hz is cleaner on bass.
+- The **L** / **H** shelves only touch the doubles: cut lows (L all the way down) to keep the low end tight.
