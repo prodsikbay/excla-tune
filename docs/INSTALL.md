@@ -1,7 +1,7 @@
 # Installing EXCLA AUDIO plugins
 
-EXCLA TUNE (real-time pitch correction), EXCLA ESSER (de-esser), EXCLA 2A (opto compressor) and EXCLA 76 (FET compressor)
-install together.
+EXCLA TUNE (real-time pitch correction), EXCLA ESSER (de-esser), EXCLA 2A (opto compressor), EXCLA 76 (FET compressor)
+and EXCLA MB (six-band dynamics) install together.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
 
@@ -19,6 +19,7 @@ install together.
 - EXCLA ESSER: **Audio FX** slot → **Audio Units → EXCLA AUDIO → EXCLA ESSER**.
 - EXCLA 2A: **Audio FX** slot → **Audio Units → EXCLA AUDIO → EXCLA 2A**.
 - EXCLA 76: **Audio FX** slot → **Audio Units → EXCLA AUDIO → EXCLA 76**.
+- EXCLA MB: **Audio FX** slot → **Audio Units → EXCLA AUDIO → EXCLA MB**.
 - If a plugin doesn't show: **Logic Pro → Settings → Plug-in Manager**, select it and click **Reset & Rescan Selection**.
 - EXCLA TUNE MIDI target pitch (optional): pick the MIDI track that should drive it from the side-chain/MIDI menu at the
   top of the plugin window, then switch on **TARGET PITCH**.
@@ -30,7 +31,7 @@ install together.
 - **Settings → Plug-Ins**, turn on **Use VST3 Plug-In System Folders**, then **Rescan**.
 
 ## Windows
-- Copy **EXCLA TUNE.vst3**, **EXCLA ESSER.vst3**, **EXCLA 2A.vst3** and **EXCLA 76.vst3** into `C:\Program Files\Common Files\VST3`, then rescan plugins in your DAW.
+- Copy **EXCLA TUNE.vst3**, **EXCLA ESSER.vst3**, **EXCLA 2A.vst3**, **EXCLA 76.vst3** and **EXCLA MB.vst3** into `C:\Program Files\Common Files\VST3`, then rescan plugins in your DAW.
 
 ## Pro Tools
 - Not yet. Pro Tools needs the AAX format, which has to be signed through Avid and PACE.
@@ -61,3 +62,10 @@ install together.
 - **ATTACK** and **RELEASE** run from 1 (slowest) to 7 (fastest). Slow attack lets the hit through; fast release adds energy.
 - **ALL** is the all-buttons-in sound for smashed drums and rooms; try it with **MIX** around 30-50% for parallel compression.
 - **BLUEY** is the dirtier early unit, **BLACKY** the cleaner later one. Presets are in the header menu.
+
+### EXCLA MB
+- Pick a preset, or click a band (its number or its dot) and lower its **THRESH** until the dot's lime bar shows it moving.
+- **RANGE** sets how far it can move: negative turns the band down when it gets loud, positive turns it up.
+- Drag a dot in the display sideways for frequency and up or down for a fixed EQ gain; scroll over it for Q (width).
+- **S** solos a band so you can hear its region; **BYP** compares with it off.
+- Drag **Threshold**, **Gain**, **Range**, **Attack** or **Release** on the left to move every band together.
