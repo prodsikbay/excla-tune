@@ -18,6 +18,7 @@
 - **EXCLA FLANGER** (Flanger/Source/): tape flanger in the spirit of the Waves MetaFlanger.
 - **EXCLA NS1** (NS1/Source/): one-fader noise suppressor in the spirit of the Waves NS1.
 - **EXCLA MV2** (MV2/Source/): low level and high level compressor in the spirit of the Waves MV2.
+- **EXCLA VOCAL RIDER** (VocalRider/Source/): automatic vocal gain rider in the spirit of the Waves Vocal Rider.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -295,6 +296,25 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
   0.3 dB of its steady level; a 0 dBFS note from silence at HIGH -30 peaks at +0.05 dB; about 0.3% of one core.
 - Presets: Default, Vocal Lift, Rap Vocal, Podcast, Thick Vox, Breath Up, Drum Bus, Bass Even, Loud Mix, Glue.
 
+## EXCLA VOCAL RIDER
+- Rides the vocal's gain toward a TARGET level (0 to -42 dBFS, default -21), no latency. The level is read after a 60 Hz
+  high pass (RMS over 20 ms with FAST, 80 ms with SLOW); a phrase counts while a quicker reading sits above TARGET - 24 dB
+  (VOCAL SENSITIVITY moves that down or up 12 dB; 3 dB hysteresis, 150 ms hold; the Ride / Idle lights show it). While a
+  phrase is sung the RIDER moves (about 40 ms FAST, 200 ms SLOW) so the vocal sits at the target, never past RANGE MIN /
+  MAX (default -6 / +6 dB); between phrases it glides to the IDLE arrow. MUSIC SENSITIVITY: with the instrumental on the
+  optional sidechain, the target rises by half of how far the music sits above TARGET - 6 dB (moved by the sensitivity),
+  up to 12 dB; the grille shows how much. AUTOMATION: OFF rides; WRITE rides and sends the moves to the RIDER parameter
+  (from the interface, which must be open); READ plays the RIDER automation instead. Dragging the RIDER overrides while
+  held. The + over the RIDER sets the target from the level the vocal was just sung at. OUTPUT trims -12 to +12 dB.
+- Measured with tools/vocalrider_render.cpp: phrases at -30, -12, -27 and -15 dBFS come out within 0.4 dB of each other
+  (-20.6 to -20.8 dBFS at the -21 target); the ride stops at the range; it rests at the idle position between phrases;
+  a -50 dBFS floor is Idle at sensitivity 0 and Ride at +12; music at -14 dBFS on the sidechain lifts the vocal 7.9 dB
+  (2.0 dB at music sensitivity -12); FAST reaches 90% of a 6 dB ride in 132 ms, SLOW in 581 ms; READ applies the RIDER
+  exactly; about 0.6% of one core.
+- The shared processor base gained an optional sidechain input (off for every other plugin); HostCheck now also switches
+  the sidechain on and feeds it.
+- Presets: Default, Lead Vox, Rap, Gentle, Wide, Podcast, Backing, Live, Quiet, Big Mix.
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -336,7 +356,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3 ExclaPlates_AU ExclaPlates_VST3 ExclaNiceVox_AU ExclaNiceVox_VST3 ExclaDelay_AU ExclaDelay_VST3 ExclaFlanger_AU ExclaFlanger_VST3 ExclaNS1_AU ExclaNS1_VST3 ExclaMV2_AU ExclaMV2_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3 ExclaPlates_AU ExclaPlates_VST3 ExclaNiceVox_AU ExclaNiceVox_VST3 ExclaDelay_AU ExclaDelay_VST3 ExclaFlanger_AU ExclaFlanger_VST3 ExclaNS1_AU ExclaNS1_VST3 ExclaMV2_AU ExclaMV2_VST3 ExclaVocalRider_AU ExclaVocalRider_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -348,7 +368,7 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp), `TapeRender` (tools/tape_render.cpp), `PlatesRender` (tools/plates_render.cpp), `NiceVoxRender` (tools/nicevox_render.cpp), `DelayRender` (tools/delay_render.cpp), `FlangerRender` (tools/flanger_render.cpp), `NS1Render` (tools/ns1_render.cpp) and `MV2Render` (tools/mv2_render.cpp): run each engine over raw audio with any settings.
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp), `TapeRender` (tools/tape_render.cpp), `PlatesRender` (tools/plates_render.cpp), `NiceVoxRender` (tools/nicevox_render.cpp), `DelayRender` (tools/delay_render.cpp), `FlangerRender` (tools/flanger_render.cpp), `NS1Render` (tools/ns1_render.cpp), `MV2Render` (tools/mv2_render.cpp) and `VocalRiderRender` (tools/vocalrider_render.cpp): run each engine over raw audio with any settings.
 - `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` / `UISnapshotExciter` and one per newer plugin (render each interface to PNG).
 
 ## Licences
