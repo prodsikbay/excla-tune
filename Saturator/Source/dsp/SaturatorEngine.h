@@ -102,6 +102,7 @@ public:
             c.dc.set (5.0, sampleRate);
             c.reset();
         }
+        for (auto& d : rawIn) d.prepare (64);
         for (auto* s : { &inGain, &outGain, &preGain, &postComp, &mixS, &blendS })
             s->setTime (0.02, sampleRate);
         limRelease = dsp::onePoleCoeff (0.05, sampleRate);
@@ -114,6 +115,7 @@ public:
     void reset()
     {
         for (auto& c : ch) c.reset();
+        for (auto& d : rawIn) d.reset();
         limGain = 1.0f;
     }
 
@@ -147,6 +149,9 @@ public:
 
         for (int i = 0; i < n; ++i)
         {
+            // the untouched input, delayed by the latency, for bypass
+            const float ra = rawIn[0].readInt (latency()), rb = rawIn[1].readInt (latency());
+            rawIn[0].push (L[i]); rawIn[1].push (R != nullptr ? R[i] : 0.0f);
             const float gi = inGain.next (inT);
             float a = L[i] * gi, b = R != nullptr ? R[i] * gi : 0.0f;
             inPk = std::max (inPk, std::max (std::abs (a), std::abs (b)));
@@ -155,10 +160,7 @@ public:
 
             if (cur.bypassed)
             {
-                // the input, delayed by the reported latency
-                const float da = ch[0].dry.readInt (latency()), db = ch[1].dry.readInt (latency());
-                ch[0].dry.push (L[i]); ch[1].dry.push (R != nullptr ? R[i] : 0.0f);
-                L[i] = da; if (R != nullptr) R[i] = db;
+                L[i] = ra; if (R != nullptr) R[i] = rb;
                 continue;
             }
 
@@ -292,6 +294,7 @@ private:
     int channels = 2;
     bool first = true;
     std::array<Chan, 2> ch;
+    std::array<dsp::DelayLine, 2> rawIn;
     dsp::Smooth inGain, outGain, preGain, postComp, mixS, blendS;
     Curve curve = curveTG();
     float limGain = 1.0f, limRelease = 0.001f;
