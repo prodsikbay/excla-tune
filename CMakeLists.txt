@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
 # EXCLA AUDIO plugins (EXCLA TUNE, ESSER, 2A, 76, MB, EXCITER, EQP1A, CHANNEL, DOUBLER, SATURATOR ...), sharing one brand (Shared/) and one font set
-project(EXCLA_AUDIO VERSION 1.9.0 LANGUAGES C CXX)
+project(EXCLA_AUDIO VERSION 1.10.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -253,6 +253,9 @@ excla_plugin(ExclaDoubler Doubler "EXCLA DOUBLER" Xdbl "Doubler" Modulation)
 # EXCLA SATURATOR: console saturation (Waves Abbey Road Saturator style)
 excla_plugin(ExclaSaturator Saturator "EXCLA SATURATOR" Xsat "Analog harmonic saturator" Distortion)
 
+# EXCLA MOVEMENT: AM / FM / rotation modulator (Waves MondoMod style)
+excla_plugin(ExclaMovement Movement "EXCLA MOVEMENT" Xmov "AM FM rotation modulator" Modulation)
+
 #==============================================================================
 # Offline engine test tools (no JUCE)
 add_executable(EngineRender tools/render.cpp)
@@ -266,6 +269,7 @@ add_executable(EQP1ARender tools/eqp1a_render.cpp)
 add_executable(ChannelRender tools/channel_render.cpp)
 add_executable(DoublerRender tools/doubler_render.cpp)
 add_executable(SaturatorRender tools/saturator_render.cpp)
+add_executable(MovementRender tools/movement_render.cpp)
 
 # ---- developer tools (off by default): plugin host stress test and interface snapshots
 option(EXCLA_DEV_TOOLS "Build HostCheck and the UI snapshot tools" OFF)
