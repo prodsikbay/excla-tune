@@ -20,6 +20,7 @@
 - **EXCLA MV2** (MV2/Source/): low level and high level compressor in the spirit of the Waves MV2.
 - **EXCLA VOCAL RIDER** (VocalRider/Source/): automatic vocal gain rider in the spirit of the Waves Vocal Rider.
 - **EXCLA EQ** (EQ/Source/): six band parametric equalizer in the spirit of the FabFilter Pro-Q 4.
+- **EXCLA LIMITER** (Limiter/Source/): true peak lookahead limiter in the spirit of the FabFilter Pro-L 2.
 
 AU (Logic Pro, GarageBand) and VST3 (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig) for Mac
 (Apple Silicon + Intel) and VST3 for Windows. Built with JUCE 9.
@@ -337,6 +338,32 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
   after the automation run every parameter goes back to its default and the plugin must come back to normal levels.
 - Presets: Default, Vocal Clean, Vocal Air, Kick Punch, Bass Tight, Master Polish, Low Cut, De-Mud, Telephone, Wide Air.
 
+## EXCLA LIMITER
+- A lookahead brickwall limiter. GAIN (0 to +30 dB) pushes into it; OUT (-30 to 0 dB) is the ceiling. Two stages ask
+  for gain reduction: a transient stage (exactly what each peak needs) and a leveling stage that follows a share of it with
+  ATTACK and RELEASE (0 to 10 s). The larger demand goes through a sliding minimum and a moving average as long as the
+  LOOKAHEAD (0 to 5 ms), so the gain glides down and arrives exactly at the peak; then it recovers with the style's
+  transient release (scaled by RELEASE, slower while the leveling stage is busy). STYLES (Transparent, Punchy, Dynamic,
+  Allround, Aggressive, Modern, Bus, Safe) set the leveling share, the transient release, how program-dependent it is
+  and how much of the lookahead the ramp uses. CHANNEL LINKING: TRANSIENTS and RELEASE, 0 to 100 %. The delay is always
+  the longest lookahead, so the latency doesn't move with LOOKAHEAD.
+- TRUE PEAK limiting runs at least 2x oversampled (4x sinc detection with a parabolic refinement); OVERSAMPLING 2x, 4x or
+  8x uses linear-phase halfband stages and a sharper last filter (flat to 0.45 of the session rate). After the filters a
+  1 ms peak guard catches what they lift. DITHER: 16 bit, 16 bit noise shaped, 20 or 24 bit TPDF. ADVANCED: DC offset
+  filter, audition limiting. UNITY GAIN for monitoring at the input level. Undo / redo and A / B.
+- Display: five seconds of gain reduction over the input and output levels, output meters (true or sample peak), the
+  output peak and the most gain reduction, loudness (ITU-R BS.1770: momentary, short-term, integrated with both gates).
+- Measured with tools/limiter_render.cpp: bit-exact below the ceiling (only delayed); sample peaks never over the ceiling
+  in any style; with TRUE PEAK, +14 dB of drums-and-noise into -1.0 comes out at -1.02 to -1.09 dBTP measured on the
+  ideal band-limited reconstruction (8x FFT), also at 2x, 4x and 8x; the ramp starts exactly LOOKAHEAD before a spike;
+  AGGRESSIVE recovers in 10 ms, TRANSPARENT 600 ms, SAFE 1050 ms; oversampling cuts the aliasing of hard limiting from
+  -32 dB to -44 dB (2x) and -67 dB (8x); loudness matches BS.1770 within 0.01 LU (-20.00 LUFS for a -20 dBFS 997 Hz tone,
+  -3.01 LUFS for a mono full-scale one, silence gated out); dither lands on the 16 bit grid at -96 dBFS; AUDITION plus the
+  output equals the input with GAIN; random automation stays finite and under 0 dBFS; about 3.5 % of one core at the
+  default settings (TRUE PEAK, 2x inside), 12 % at 8x.
+- Presets: Default, Streaming -14, Loud Master, Transparent, Punchy Beat, Vocal Catch, Bus Glue, Club Loud, Safe Broadcast,
+  Clean 2x.
+
 ## EXCLA TUNE: what it does
 - Detects the pitch of a monophonic voice and pulls it to the nearest allowed note of a key and scale, in real time.
 - **Speed** (0.1–800 ms) and **Note Transition** (0.1–800 ms): how fast notes are corrected and how fast it moves between notes.
@@ -378,7 +405,7 @@ Requirements: CMake 3.22+, a C++17 compiler (Xcode on Mac, Visual Studio 2022 on
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3 ExclaPlates_AU ExclaPlates_VST3 ExclaNiceVox_AU ExclaNiceVox_VST3 ExclaDelay_AU ExclaDelay_VST3 ExclaFlanger_AU ExclaFlanger_VST3 ExclaNS1_AU ExclaNS1_VST3 ExclaMV2_AU ExclaMV2_VST3 ExclaVocalRider_AU ExclaVocalRider_VST3 ExclaEQ_AU ExclaEQ_VST3
+cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaEsser_AU ExclaEsser_VST3 Excla2A_AU Excla2A_VST3 Excla76_AU Excla76_VST3 ExclaMB_AU ExclaMB_VST3 ExclaExciter_AU ExclaExciter_VST3 ExclaEQP1A_AU ExclaEQP1A_VST3 ExclaChannel_AU ExclaChannel_VST3 ExclaDoubler_AU ExclaDoubler_VST3 ExclaSaturator_AU ExclaSaturator_VST3 ExclaMovement_AU ExclaMovement_VST3 ExclaTape_AU ExclaTape_VST3 ExclaPlates_AU ExclaPlates_VST3 ExclaNiceVox_AU ExclaNiceVox_VST3 ExclaDelay_AU ExclaDelay_VST3 ExclaFlanger_AU ExclaFlanger_VST3 ExclaNS1_AU ExclaNS1_VST3 ExclaMV2_AU ExclaMV2_VST3 ExclaVocalRider_AU ExclaVocalRider_VST3 ExclaEQ_AU ExclaEQ_VST3 ExclaLimiter_AU ExclaLimiter_VST3
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
@@ -390,7 +417,7 @@ Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (app-specific password).
 
 ## Developer tools
-- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp), `TapeRender` (tools/tape_render.cpp), `PlatesRender` (tools/plates_render.cpp), `NiceVoxRender` (tools/nicevox_render.cpp), `DelayRender` (tools/delay_render.cpp), `FlangerRender` (tools/flanger_render.cpp), `NS1Render` (tools/ns1_render.cpp), `MV2Render` (tools/mv2_render.cpp), `VocalRiderRender` (tools/vocalrider_render.cpp) and `EQRender` (tools/eq_render.cpp): run each engine over raw audio with any settings.
+- `EngineRender` (tools/render.cpp), `EsserRender` (tools/esser_render.cpp), `TwoARender` (tools/twoa_render.cpp), `SevenSixRender` (tools/sevensix_render.cpp), `MBRender` (tools/mb_render.cpp), `ExciterRender` (tools/exciter_render.cpp), `EQP1ARender` (tools/eqp1a_render.cpp), `ChannelRender` (tools/channel_render.cpp), `DoublerRender` (tools/doubler_render.cpp), `SaturatorRender` (tools/saturator_render.cpp), `MovementRender` (tools/movement_render.cpp), `TapeRender` (tools/tape_render.cpp), `PlatesRender` (tools/plates_render.cpp), `NiceVoxRender` (tools/nicevox_render.cpp), `DelayRender` (tools/delay_render.cpp), `FlangerRender` (tools/flanger_render.cpp), `NS1Render` (tools/ns1_render.cpp), `MV2Render` (tools/mv2_render.cpp), `VocalRiderRender` (tools/vocalrider_render.cpp), `EQRender` (tools/eq_render.cpp) and `LimiterRender` (tools/limiter_render.cpp): run each engine over raw audio with any settings.
 - `-DEXCLA_DEV_TOOLS=ON` adds `HostCheck` (loads a VST3 like a DAW and stress-tests it) and `UISnapshotTune` / `UISnapshotEsser` / `UISnapshotTwoA` / `UISnapshotSevenSix` / `UISnapshotMB` / `UISnapshotExciter` and one per newer plugin (render each interface to PNG).
 
 ## Licences
