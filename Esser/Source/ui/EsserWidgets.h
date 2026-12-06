@@ -538,11 +538,11 @@ public:
                     r.removeFromTop (22), juce::Justification::centredLeft, false);
         r.removeFromTop (12);
         const char* lines[] = {
-            "THRESHOLD  The sidechain level where de-essing starts. Lower it until the esses sit right.",
+            "THRESHOLD  How loud an ess must be before it is touched. It only acts when the ess also stands out from the voice.",
             "ATTEN  The most the esses can be turned down.",
             "OUTPUT  Overall level after de-essing.",
             "FREQUENCY  Where the sidechain listens. Male esses around 4-5 kHz, female 6-7 kHz, shh 3-5 kHz.",
-            "AUDIO  Split turns down only the highs. Broadband turns down the whole signal.",
+            "AUDIO  Split dips only the ess band, only during the ess. Broadband turns the whole signal down during it.",
             "SIDECHAIN  Highpass listens to everything above the frequency, bandpass to a band around it. The menu sets the slope.",
             "MONITOR  S-Chain lets you hear what the sidechain hears, to find the esses.",
             "GR  How much the esses are being turned down right now.",
