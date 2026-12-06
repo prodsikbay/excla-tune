@@ -246,33 +246,85 @@ void ExclaMovementEditor::PeakPill::paint (juce::Graphics& g)
     draw::text (g, t, r, Fonts::inter (21.0f, 700), peakDb > -0.05f ? juce::Colour (0xffd8141a) : col::ink);
 }
 
+void ExclaMovementEditor::PanStrip::paint (juce::Graphics& g)
+{
+    const auto r = getLocalBounds().toFloat().reduced (1.0f);
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff1d2410), 0, r.getY(), juce::Colour (0xff0c0f07), 0, r.getBottom(), false));
+    g.fillRoundedRectangle (r, r.getHeight() * 0.5f);
+    const float x0 = r.getX() + 42.0f, x1 = r.getRight() - 42.0f, cy = r.getCentreY();
+    // the track, its centre mark and L / R
+    g.setColour (col::lime.withAlpha (0.22f)); g.fillRoundedRectangle (x0, cy - 2.0f, x1 - x0, 4.0f, 2.0f);
+    g.fillRect (0.5f * (x0 + x1) - 1.0f, cy - 9.0f, 2.0f, 18.0f);
+    const auto f = Fonts::inter (17.0f, 800);
+    draw::text (g, "L", { r.getX() + 6.0f, r.getY(), 24.0f, r.getHeight() }, f, col::lime.withAlpha (0.8f));
+    draw::text (g, "R", { r.getRight() - 30.0f, r.getY(), 24.0f, r.getHeight() }, f, col::lime.withAlpha (0.8f));
+    // the sound's position
+    const float x = x0 + (juce::jlimit (-1.0f, 1.0f, pos) + 1.0f) * 0.5f * (x1 - x0);
+    const auto c = active ? col::limeHi : juce::Colour (0xff6d7560);
+    if (active)
+    {
+        g.setColour (col::lime.withAlpha (0.55f));
+        g.fillRoundedRectangle (juce::jmin (x, 0.5f * (x0 + x1)), cy - 2.0f, std::abs (x - 0.5f * (x0 + x1)), 4.0f, 2.0f);
+        g.setColour (col::glow.withAlpha (0.35f)); g.fillEllipse (x - 14.0f, cy - 14.0f, 28.0f, 28.0f);
+    }
+    g.setColour (c); g.fillEllipse (x - 8.0f, cy - 8.0f, 16.0f, 16.0f);
+}
+
+void ExclaMovementEditor::HMeter::setLevel (float linearPeak)
+{
+    const float db = juce::Decibels::gainToDecibels (linearPeak, -100.0f);
+    display = juce::jmax (db, display - 1.2f);
+    const float inner = (float) getWidth() - 6.0f;
+    const float w = juce::jlimit (0.0f, inner, (display + 48.0f) / 48.0f * inner);
+    if (std::abs (w - shownW) > 0.4f) { shownW = w; repaint(); }
+}
+
+void ExclaMovementEditor::HMeter::paint (juce::Graphics& g)
+{
+    const auto r = getLocalBounds().toFloat();
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xffc8ccd1), 0, 0, juce::Colour (0xfff7f8f9), 0, r.getHeight(), false));
+    g.fillRoundedRectangle (r, r.getHeight() * 0.5f);
+    const auto t = r.reduced (3.0f);
+    g.setColour (juce::Colour (0xff3a3f2c)); g.fillRoundedRectangle (t, t.getHeight() * 0.5f);
+    if (shownW > 1.0f)
+    {
+        const auto bar = t.withWidth (juce::jmax (t.getHeight(), shownW)).reduced (1.5f);
+        g.setGradientFill (juce::ColourGradient (col::lime, bar.getX(), 0, col::limeHi, bar.getRight(), 0, false));
+        g.fillRoundedRectangle (bar, bar.getHeight() * 0.5f);
+    }
+}
+
 //==============================================================================
 ExclaMovementEditor::ExclaMovementEditor (ExclaMovementProcessor& p)
     : EditorBase (p, kW, kH, p.uiScale), proc (p),
-      centreKnob (knobLook()), rangeKnob (knobLook()), gainKnob (knobLook()), mixKnob (knobLook()),
+      centreKnob (knobLook()), rangeKnob (knobLook()), gainKnob (knobLook()), mixKnob (knobLook()), panKnob (knobLook()),
       syncSeg (P (MvIDs::sync), { "MANUAL", "SYNC" }, 21.0f),
       amSeg (P (MvIDs::amOn), { "ON", "OFF" }, 21.0f, { 1, 0 }),
       fmSeg (P (MvIDs::fmOn), { "ON", "OFF" }, 21.0f, { 1, 0 }),
+      panSeg (P (MvIDs::panOn), { "ON", "OFF" }, 20.0f, { 1, 0 }),
       hzPill (P (MvIDs::hz), 22.0f, kit::ParamPill::Style::Raised, 23.0f),
       amPhase (P (MvIDs::amPhase), 22.0f, kit::ParamPill::Style::Raised, 24.0f),
       fmPhase (P (MvIDs::fmPhase), 22.0f, kit::ParamPill::Style::Raised, 24.0f),
+      panPhase (P (MvIDs::panPhase), 22.0f, kit::ParamPill::Style::Raised, 23.0f),
       link (P (MvIDs::rotOn), "", 16.0f, 19.0f),
       factorPill (P (MvIDs::factor), juce::StringArray (factorNames, 18), false),
       wavePill (P (MvIDs::wave), {}, true),
       bpmPill (P (MvIDs::hz), P (MvIDs::sync), p),
       dial (P (MvIDs::center), P (MvIDs::range), P (MvIDs::rotOn)),
       centreText (P (MvIDs::center), 22.0f, 800), rangeText (P (MvIDs::range), 22.0f, 800),
-      gainText (P (MvIDs::gain), 21.0f, 700), mixText (P (MvIDs::mix), 21.0f, 700)
+      gainText (P (MvIDs::gain), 21.0f, 700), mixText (P (MvIDs::mix), 21.0f, 700), panText (P (MvIDs::panDepth), 21.0f, 700)
 {
     canvas.paintStatic = [this] (juce::Graphics& g) { paintArtwork (g); };
-    for (auto* c : std::initializer_list<juce::Component*> { &centreKnob, &rangeKnob, &gainKnob, &mixKnob, &amFader, &fmFader, &syncSeg, &amSeg, &fmSeg,
-                                                             &hzPill, &amPhase, &fmPhase, &link, &factorPill, &wavePill, &bpmPill, &dial,
-                                                             &centreText, &rangeText, &gainText, &mixText, &meterL, &meterR, &peakL, &peakR })
+    for (auto* c : std::initializer_list<juce::Component*> { &centreKnob, &rangeKnob, &gainKnob, &mixKnob, &panKnob, &amFader, &fmFader, &syncSeg, &amSeg,
+                                                             &fmSeg, &panSeg, &hzPill, &amPhase, &fmPhase, &panPhase, &link, &factorPill, &wavePill,
+                                                             &bpmPill, &dial, &centreText, &rangeText, &gainText, &mixText, &panText, &panStrip,
+                                                             &meterL, &meterR, &peakL, &peakR })
         canvas.addAndMakeVisible (c);
 
     auto attach = [this] (const char* id, juce::Slider& s) { attachments.push_back (std::make_unique<SA> (proc.apvts, id, s)); };
     attach (MvIDs::center, centreKnob); attach (MvIDs::range, rangeKnob); attach (MvIDs::gain, gainKnob); attach (MvIDs::mix, mixKnob);
-    attach (MvIDs::amDepth, amFader); attach (MvIDs::fmDepth, fmFader);
+    attach (MvIDs::amDepth, amFader); attach (MvIDs::fmDepth, fmFader); attach (MvIDs::panDepth, panKnob);
+    panKnob.setDoubleClickReturnValue (true, 70.0);
     centreKnob.setDoubleClickReturnValue (true, 0.0); rangeKnob.setDoubleClickReturnValue (true, 90.0);
     gainKnob.setDoubleClickReturnValue (true, 0.0); mixKnob.setDoubleClickReturnValue (true, 100.0);
     for (auto* f : { &amFader, &fmFader })
@@ -282,6 +334,7 @@ ExclaMovementEditor::ExclaMovementEditor (ExclaMovementProcessor& p)
         f->setDoubleClickReturnValue (true, 50.0);
     }
     for (auto* s : { &syncSeg, &amSeg, &fmSeg }) s->radius = 23.0f;
+    panSeg.radius = 21.0f;
     hzPill.textFor = [] (float v) { return juce::String (v, v < 10.0f ? 2 : 1); };
     link.icon = [] (juce::Graphics& g, juce::Rectangle<float> r, bool)
     {
@@ -291,12 +344,6 @@ ExclaMovementEditor::ExclaMovementEditor (ExclaMovementProcessor& p)
         g.drawRoundedRectangle (c.x - 3.0f, c.y - 7.0f, 22.0f, 14.0f, 7.0f, 3.2f);
         g.fillRect (c.x - 7.0f, c.y - 1.6f, 14.0f, 3.2f);
     };
-    for (auto* m : { &meterL, &meterR })
-    {
-        m->corner = 9.0f;
-        m->tube = juce::Colour (0xff3a3f2c);
-        m->yFor = [] (float dbfs) { return juce::jlimit (0.0f, 251.0f, -dbfs / 48.0f * 251.0f); };
-    }
 
     syncSeg.setTooltip ("MANUAL: the rate in Hz. SYNC: locked to the host tempo; the multiplier is cycles per beat.");
     hzPill.setTooltip ("LFO rate in Hz (MANUAL). Drag, scroll or double-click to type.");
@@ -312,6 +359,10 @@ ExclaMovementEditor::ExclaMovementEditor (ExclaMovementProcessor& p)
     centreKnob.setTooltip ("Rotation centre: 0 = front, +90 = right, -90 = left, 180 = behind");
     rangeKnob.setTooltip ("Rotation range: how far the sound sweeps around the centre (0 to 360 degrees)");
     link.setTooltip ("Rotation on / off (linked to the LFO)");
+    panSeg.setTooltip ("Auto-pan on / off");
+    panKnob.setTooltip ("Pan depth: 100 % swings the sound from hard left to hard right, 50 % half way. Double-click to reset.");
+    panPhase.setTooltip ("Pan phase: where in the LFO cycle the pan reaches the right (rotation is the 0 reference)");
+    panStrip.setTooltip ("Where the sound is between left and right right now (pan and rotation together)");
     gainKnob.setTooltip ("Output gain, -12 to +12 dB");
     mixKnob.setTooltip ("Mix: dry (0 %) to fully modulated (100 %)");
     peakL.setTooltip ("Peak level (click to reset)"); peakR.setTooltip ("Peak level (click to reset)");
@@ -320,15 +371,16 @@ ExclaMovementEditor::ExclaMovementEditor (ExclaMovementProcessor& p)
                   [this] { return proc.getPresetIndex(); }, [this] (int i) { proc.applyPreset (i); });
     presetBar.fontPx = 24.0f;
     guide.title = "EXCLA MOVEMENT";
-    guide.subtitle = "AM / FM / ROTATION MODULATOR";
+    guide.subtitle = "AM / FM / ROTATION / PAN MODULATOR";
     guide.cardW = 1300.0f; guide.cardH = 760.0f; guide.headW = 190.0f;
     guide.lines = {
-        "LFO  One LFO drives all three: HZ x the multiplier (MANUAL) or the host tempo (SYNC: the multiplier is cycles per beat).",
+        "LFO  One LFO drives all four: HZ x the multiplier (MANUAL) or the host tempo (SYNC: the multiplier is cycles per beat).",
         "WAVEFORM  Sine, triangle, saw up, saw down or square (with softened edges).",
         "AM  Tremolo. DEPTH 50 % halves the level at the low point; 100 % chops to silence.",
         "FM  Vibrato. DEPTH 100 % is about a semitone each way (less at very slow rates).",
         "ROTATION  The sound circles the listener: CENTER sets where (0 front, 90 right, -90 left, 180 behind), RANGE how far it sweeps.",
-        "PHASE  Where AM and FM peak in the LFO cycle, relative to the rotation (0 degrees).",
+        "PAN  Auto-pan: DEPTH 100 % swings hard left to hard right, 50 % half way. It adds to the rotation; the strip shows where the sound is.",
+        "PHASE  Where AM, FM and PAN peak in the LFO cycle, relative to the rotation (0 degrees).",
         "LINK  Switches the rotation on and off. Drag the sphere to turn the centre.",
         "OUTPUT  GAIN and MIX (dry to modulated). The readouts under the meters hold the peak; click to reset.",
         "TIPS  Shift-drag for fine moves. Double-click a control to reset it.",
@@ -368,14 +420,21 @@ void ExclaMovementEditor::layout()
     centreText.setBounds (667, 816, 120, 28);
     rangeText.setBounds (986, 816, 120, 28);
 
-    knobAt (gainKnob, 1503, 322, 66);
-    knobAt (mixKnob, 1661, 322, 66);
-    gainText.setBounds (1442, 398, 120, 26);
-    mixText.setBounds (1601, 398, 120, 26);
-    meterL.setBounds (1523, 499, 38, 251);
-    meterR.setBounds (1594, 499, 38, 251);
-    peakL.setBounds (1474, 780, 87, 39);
-    peakR.setBounds (1601, 780, 86, 39);
+    knobAt (gainKnob, 1503, 292, 56);
+    knobAt (mixKnob, 1661, 292, 56);
+    gainText.setBounds (1442, 352, 120, 26);
+    mixText.setBounds (1601, 352, 120, 26);
+
+    panSeg.setBounds (1577, 428, 143, 42);
+    panStrip.setBounds (1440, 486, 281, 44);
+    knobAt (panKnob, 1503, 628, 50);
+    panText.setBounds (1443, 682, 120, 26);
+    panPhase.setBounds (1600, 606, 122, 46);
+
+    meterL.setBounds (1470, 752, 158, 26);
+    meterR.setBounds (1470, 794, 158, 26);
+    peakL.setBounds (1640, 747, 82, 36);
+    peakR.setBounds (1640, 789, 82, 36);
 }
 
 void ExclaMovementEditor::paintArtwork (juce::Graphics& g)
@@ -415,14 +474,22 @@ void ExclaMovementEditor::paintArtwork (juce::Graphics& g)
 
     // output
     draw::textAt (g, "OUTPUT", 1441.0f, 180.0f, ft, col::ink);
-    centredAt ("GAIN", 1502.0f, 243.0f, fl);
-    centredAt ("MIX", 1659.0f, 243.0f, fl);
-    kit::hDivider (g, 1440.0f, 1720.0f, 458.0f);
+    centredAt ("GAIN", 1502.0f, 229.0f, fl);
+    centredAt ("MIX", 1659.0f, 229.0f, fl);
+    kit::hDivider (g, 1440.0f, 1720.0f, 400.0f);
+    // pan
+    draw::textAt (g, "PAN", 1441.0f, 460.0f, ft, col::ink);
+    centredAt ("DEPTH", 1503.0f, 567.0f, fl);
+    centredAt ("PHASE", 1661.0f, 590.0f, fl);
+    kit::hDivider (g, 1440.0f, 1720.0f, 725.0f);
+    draw::textAt (g, "L", 1444.0f, 773.0f, fl, col::ink);
+    draw::textAt (g, "R", 1444.0f, 815.0f, fl, col::ink);
 }
 
 void ExclaMovementEditor::timerCallback()
 {
     dial.setAngle (proc.rotationAngle.load());
+    panStrip.set (proc.panPosition.load(), P (MvIDs::panOn).getValue() > 0.5f || P (MvIDs::rotOn).getValue() > 0.5f);
     bpmPill.refresh();
     float lv[2];
     for (int c = 0; c < 2; ++c) lv[c] = proc.outPeak[(size_t) c].exchange (0.0f);
