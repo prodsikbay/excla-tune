@@ -1,10 +1,11 @@
 // EXCLA AIR engine: a dynamic high frequency processor in the spirit of Slate Digital's Fresh Air.
 //
-// Two bands are added in parallel to the untouched signal. MID AIR adds a wide presence band (around 4.8 kHz) and
-// HIGH AIR adds the top (a high shelf from about 10 kHz). Each band is "excited" twice over:
-//   - dynamically: the added band runs through a 3:1 soft-knee compressor with a low threshold, so quiet detail gets
-//     the full lift (up to +6 dB for MID AIR, +8 dB for HIGH AIR) and loud, already bright material (sibilance,
-//     cymbals, harsh peaks) gets much less. That is what keeps the top smooth however far the knobs go.
+// Two bands are added in parallel to the untouched signal. MID AIR adds a wide presence band (around 5 kHz) and
+// HIGH AIR adds the top (a high shelf from about 9 kHz). Each band is "excited" twice over:
+//   - dynamically: the added band runs through a 3:1 soft-knee compressor whose threshold sits above where a normal
+//     mix's highs live, so a whole mix gets nearly the full lift (up to +10 dB of presence for MID AIR, +12 dB of air
+//     for HIGH AIR) and only loud, already harsh highs (sibilance, cymbal hits, distorted peaks) are lifted less.
+//     That is what keeps the top smooth however far the knobs go.
 //   - harmonically: a band below each one is squared (a pure second harmonic, normalised by its own peak level so the
 //     harmonics follow the signal's level) and the octave above is added with the band. The squarer's input is
 //     band-limited under a quarter of the sample rate first, so the new harmonics stay under Nyquist (no aliasing).
@@ -34,14 +35,14 @@ struct BandShape
     float thresholdDb;   // the compressor on the added band starts here (band level, dBFS)
     float ratio;
     float kneeDb;
-    float maxGain;       // the added band's level at 100 (linear: 1.0 = +6 dB, 1.6 = +8.3 dB in the band)
+    float maxGain;       // the added band's level at 100 (linear: 2.2 = +10 dB, 3.0 = +12 dB in the band)
                          // MID AIR's band is a wide band-pass (a bell when added); HIGH AIR's is the difference
-                         // between a +8.3 dB high shelf and the input, scaled to unity, so any share of it is still a
+                         // between a +12 dB high shelf and the input, scaled to unity, so any share of it is still a
                          // smooth shelf (no dip under the corner)
     float harmonics;     // the squared band's level against the band's own (the octave above)
 };
-inline constexpr BandShape kMid  { -38.0f, 3.0f, 12.0f, 1.0f, 0.5f };
-inline constexpr BandShape kHigh { -42.0f, 3.0f, 12.0f, 1.6f, 0.25f };
+inline constexpr BandShape kMid  { -14.0f, 3.0f, 12.0f, 2.2f, 0.3f };
+inline constexpr BandShape kHigh { -18.0f, 3.0f, 12.0f, 3.0f, 0.2f };
 
 // the gain the added band gets at a band level (dBFS): 1 below the threshold, falling 2/3 dB per dB above it
 inline float dynamicGain (const BandShape& b, float levelDb) noexcept
@@ -58,7 +59,7 @@ inline float dynamicGain (const BandShape& b, float levelDb) noexcept
 inline float amountFor (float knob, float maxGain) noexcept
 {
     const float a = std::clamp (knob, 0.0f, 100.0f) * 0.01f;
-    return a <= 0.0f ? 0.0f : maxGain * std::pow (a, 1.2f);
+    return a <= 0.0f ? 0.0f : maxGain * a;
 }
 
 class Engine
@@ -79,8 +80,8 @@ public:
         const double srcTop = std::min (0.2 * fs, 10000.0);   // under fs / 4: the squarer's output stays under Nyquist
         for (auto& c : ch)
         {
-            c.midBand.set (f (4800.0), 0.65, fs);
-            c.highBand.set (dsp::SVFEq::Type::HighShelf, f (10000.0), 0.7071, dsp::gainToDb (1.0f + kHigh.maxGain), fs);
+            c.midBand.set (f (5000.0), 0.7, fs);
+            c.highBand.set (dsp::SVFEq::Type::HighShelf, f (9000.0), 0.7071, dsp::gainToDb (1.0f + kHigh.maxGain), fs);
             c.midSrcBp.set (f (2400.0), 0.8, fs);
             c.midSrcLp.set (std::min (5000.0, srcTop), 0.7071, fs);
             c.midHarmHp.set (f (3600.0), 0.7071, fs);
