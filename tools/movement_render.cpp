@@ -1,5 +1,5 @@
-// Offline checks for the EXCLA MOVEMENT engine: AM depth, FM pitch swing, rotation positions, tempo lock, mix, bypass,
-// smooth square edges and speed.
+// Offline checks for the EXCLA MOVEMENT engine: AM depth, FM pitch swing, rotation positions, auto-pan, tempo lock, mix,
+// bypass, smooth square edges and speed.
 #include "../Movement/Source/dsp/MovementEngine.h"
 #include <chrono>
 #include <cstdio>
@@ -10,7 +10,7 @@ static constexpr double kPi = excla::dsp::kPi;
 
 static Settings only (bool am, bool fm, bool rot)
 {
-    Settings s; s.amOn = am; s.fmOn = fm; s.rotOn = rot; s.mix = 100.0f;
+    Settings s; s.amOn = am; s.fmOn = fm; s.rotOn = rot; s.panOn = false; s.mix = 100.0f;
     return s;
 }
 
@@ -115,6 +115,38 @@ int main()
             minL = std::min (minL, a); minR = std::min (minR, c);
         }
         check (minL < 0.02f && minR < 0.02f, "a full rotation reaches both sides");
+    }
+    // 4b. PAN: DEPTH 100 % swings hard left to hard right, 50 % half way; it sits on top of the rotation; PHASE offsets it
+    {
+        auto swing = [&] (float depth, bool stereo, int phase, float& minL, float& minR, float& firstPos)
+        {
+            auto s = only (false, false, false); s.panOn = true; s.panDepth = depth; s.panPhase = phase; s.hz = 1.0f;
+            auto L = sine (96000, 500, 0.5); std::vector<float> R = stereo ? sine (96000, 700, 0.5) : L;
+            Engine e; e.setSettings (s); e.prepare (sr, 2, stereo);
+            minL = 1.0f; minR = 1.0f; firstPos = 0.0f;
+            for (size_t i = 0; i < L.size(); i += 480)
+            {
+                float* p[2] = { L.data() + i, R.data() + i }; e.process (p, 480);
+                if (i == 12000) firstPos = e.panPosition();   // a quarter cycle in
+                float a = 0, c = 0; for (size_t k = i; k < i + 480; ++k) { a = std::max (a, std::abs (L[k])); c = std::max (c, std::abs (R[k])); }
+                if (i >= 4800) { minL = std::min (minL, a); minR = std::min (minR, c); }
+            }
+        };
+        float l100, r100, l50, r50, ls, rs, p0, p90, dummy;
+        swing (100.0f, false, 0, l100, r100, p0);
+        swing (50.0f, false, 0, l50, r50, dummy);
+        swing (100.0f, true, 1, ls, rs, p90);
+        std::printf ("pan 1 Hz, mono in: DEPTH 100 lowest left %.3f right %.3f; DEPTH 50 lowest left %.3f right %.3f\n", l100, r100, l50, r50);
+        std::printf ("pan position a quarter cycle in: %.2f at PHASE 0, %.2f at PHASE 90; stereo in at DEPTH 100: lowest left %.3f right %.3f\n", p0, p90, ls, rs);
+        check (l100 < 0.01f && r100 < 0.01f, "PAN 100 % reaches hard left and hard right");
+        check (l50 > 0.15f && r50 > 0.15f && l50 < 0.5f && r50 < 0.5f, "PAN 50 % swings half way");
+        check (p0 > 0.95f && std::abs (p90) < 0.1f, "PAN PHASE offsets the swing");
+        check (ls < 0.01f && rs < 0.01f, "a stereo source pans all the way too");
+        // centred at the LFO's zero crossing: unity, like the rotation's front
+        auto s = only (false, false, false); s.panOn = true; s.panDepth = 0.0f;
+        auto L = sine (24000, 500, 0.5); std::vector<float> R = L; run (s, L, &R, false);
+        float pl = 0, pr = 0; for (size_t i = 12000; i < L.size(); ++i) { pl = std::max (pl, std::abs (L[i])); pr = std::max (pr, std::abs (R[i])); }
+        check (std::abs (pl / 0.5f - 1.0f) < 0.01f && std::abs (pr / 0.5f - 1.0f) < 0.01f, "PAN DEPTH 0 leaves the sound centred at unity");
     }
     // 5. tempo lock: SYNC x1 at 120 BPM, song position on a beat -> the LFO starts its cycle there
     {
