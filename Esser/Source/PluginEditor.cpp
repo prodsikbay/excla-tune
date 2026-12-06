@@ -132,7 +132,7 @@ ExclaEsserEditor::ExclaEsserEditor (ExclaEsserProcessor& p) : AudioProcessorEdit
 
     // left column
     bindChoice (audioSeg, EsserIDs::mode, modeAtt);
-    audioSeg.setTooltip ("Split: turn down only the highs. Broadband: turn down the whole signal.");
+    audioSeg.setTooltip ("Split: dip only the ess band, only while an ess is sounding. Broadband: turn the whole signal down during the ess.");
     freqAtt = std::make_unique<juce::ParameterAttachment> (*vts.getParameter (EsserIDs::frequency),
         [this] (float v) { freqStepper.setValue (v); });
     freqStepper.onGestureStart = [this] { freqAtt->beginGesture(); };
@@ -164,7 +164,7 @@ ExclaEsserEditor::ExclaEsserEditor (ExclaEsserProcessor& p) : AudioProcessorEdit
         k.setDoubleClickReturnValue (true, resetValue);
         k.setTooltip (tip);
     };
-    addKnob (thrKnob, EsserIDs::threshold, -30.0, "Threshold: the sidechain level where de-essing starts. Shift-drag for fine control, double-click to reset.");
+    addKnob (thrKnob, EsserIDs::threshold, -30.0, "Threshold: how loud an ess must be before it is cut. Only esses that stand out from the voice are touched; vowels and air are left alone. Shift-drag for fine control, double-click to reset.");
     addKnob (attenKnob, EsserIDs::atten, 12.0, "Atten: the most the esses can be turned down.");
     addKnob (outKnob, EsserIDs::output, 0.0, "Output level after de-essing.");
     thrPill = std::make_unique<ValuePill> (thrKnob, [] (double v) { return std::pair<juce::String, juce::String> { juce::String (v, 1), "dB" }; }, 18.0f, 15.0f, 18.0f);
