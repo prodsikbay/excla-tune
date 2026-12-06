@@ -89,6 +89,22 @@ private:
         float size; int w;
     };
 
+    // PAN: where the sound is between left and right right now (pan and rotation together)
+    struct PanStrip final : public juce::Component, public juce::SettableTooltipClient
+    {
+        float pos = 0.0f; bool active = true;
+        void set (float p, bool on) { if (std::abs (p - pos) > 0.004f || on != active) { pos = p; active = on; repaint(); } }
+        void paint (juce::Graphics&) override;
+    };
+
+    // a horizontal level meter (dBFS, -48 to 0)
+    struct HMeter final : public juce::Component
+    {
+        float display = -100.0f, shownW = 0.0f;
+        void setLevel (float linearPeak);
+        void paint (juce::Graphics&) override;
+    };
+
     struct PeakPill final : public juce::Component, public juce::SettableTooltipClient
     {
         float peakDb = -200.0f;
@@ -100,16 +116,17 @@ private:
     using SA = juce::AudioProcessorValueTreeState::SliderAttachment;
     juce::RangedAudioParameter& P (const char* id) { return *proc.apvts.getParameter (id); }
 
-    ui::kit::Knob centreKnob, rangeKnob, gainKnob, mixKnob;
+    ui::kit::Knob centreKnob, rangeKnob, gainKnob, mixKnob, panKnob;
     ui::kit::Fader amFader, fmFader;
-    ui::kit::Segmented syncSeg, amSeg, fmSeg;
-    ui::kit::ParamPill hzPill, amPhase, fmPhase;
+    ui::kit::Segmented syncSeg, amSeg, fmSeg, panSeg;
+    ui::kit::ParamPill hzPill, amPhase, fmPhase, panPhase;
     ui::kit::ToggleChip link;
     DropPill factorPill, wavePill;
     BpmPill bpmPill;
     Dial dial;
-    ValueText centreText, rangeText, gainText, mixText;
-    ui::kit::BarMeter meterL, meterR;
+    ValueText centreText, rangeText, gainText, mixText, panText;
+    PanStrip panStrip;
+    HMeter meterL, meterR;
     PeakPill peakL, peakR;
     std::vector<std::unique_ptr<SA>> attachments;   // after the sliders, so they are released first
 
