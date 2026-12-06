@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
 # EXCLA AUDIO plugins (EXCLA TUNE, ESSER, 2A, 76, MB, EXCITER, EQP1A, CHANNEL, DOUBLER, SATURATOR ...), sharing one brand (Shared/) and one font set
-project(EXCLA_AUDIO VERSION 1.22.0 LANGUAGES C CXX)
+project(EXCLA_AUDIO VERSION 1.23.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -297,6 +297,7 @@ excla_plugin(ExclaVerb Verb "EXCLA VERB" Xvrb "Vintage algorithmic reverb" Rever
 add_executable(EngineRender tools/render.cpp)
 target_include_directories(EngineRender PRIVATE Source)
 add_executable(EsserRender tools/esser_render.cpp)
+add_executable(EsserCheck tools/esser_check.cpp)
 add_executable(TwoARender tools/twoa_render.cpp)
 add_executable(SevenSixRender tools/sevensix_render.cpp)
 add_executable(MBRender tools/mb_render.cpp)
