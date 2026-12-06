@@ -10,6 +10,7 @@ ExclaMovementProcessor::ExclaMovementProcessor()
     pAmOn = raw (MvIDs::amOn);       pAmDepth = raw (MvIDs::amDepth); pAmPhase = raw (MvIDs::amPhase);
     pFmOn = raw (MvIDs::fmOn);       pFmDepth = raw (MvIDs::fmDepth); pFmPhase = raw (MvIDs::fmPhase);
     pRotOn = raw (MvIDs::rotOn);     pCenter = raw (MvIDs::center);   pRange = raw (MvIDs::range);
+    pPanOn = raw (MvIDs::panOn);     pPanDepth = raw (MvIDs::panDepth); pPanPhase = raw (MvIDs::panPhase);
     pGain = raw (MvIDs::gain);       pMix = raw (MvIDs::mix);
 }
 
@@ -49,6 +50,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout ExclaMovementProcessor::crea
     NormalisableRange<float> rangeR (0.0f, 360.0f, 1.0f);
     rangeR.setSkewForCentre (90.0f);   // finer control over the useful 0-180 sweep; 90 sits at the top of the knob
     num (MvIDs::range, "Rotation Range", rangeR, 90.0f, attr ("deg", deg));
+    toggle (MvIDs::panOn, "Pan On", true);
+    num (MvIDs::panDepth, "Pan Depth", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 70.0f, fmt::pctAttr());
+    choice (MvIDs::panPhase, "Pan Phase", phases, 0);
     num (MvIDs::gain, "Gain", NormalisableRange<float> (-12.0f, 12.0f, 0.1f), 0.0f, fmt::dbAttr());
     num (MvIDs::mix, "Mix", NormalisableRange<float> (0.0f, 100.0f, 1.0f), 100.0f, fmt::pctAttr());
     toggle (MvIDs::power, "Bypass", false);
@@ -64,6 +68,7 @@ movement::Settings ExclaMovementProcessor::readSettings() const
     s.amOn = on (pAmOn); s.amDepth = pAmDepth->load(); s.amPhase = idx (pAmPhase);
     s.fmOn = on (pFmOn); s.fmDepth = pFmDepth->load(); s.fmPhase = idx (pFmPhase);
     s.rotOn = on (pRotOn); s.center = pCenter->load(); s.range = pRange->load();
+    s.panOn = on (pPanOn); s.panDepth = pPanDepth->load(); s.panPhase = idx (pPanPhase);
     s.gainDb = pGain->load(); s.mix = pMix->load();
     s.bypassed = isBypassed();
     return s;
@@ -102,6 +107,7 @@ void ExclaMovementProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
     float* ptrs[2] = { buffer.getWritePointer (0), ch > 1 ? buffer.getWritePointer (1) : nullptr };
     engine.process (ptrs, n);
     rotationAngle = engine.rotationAngle();
+    panPosition = engine.panPosition();
     for (int c = 0; c < 2; ++c)
         storeMax (outPeak[(size_t) c], buffer.getMagnitude (juce::jmin (c, ch - 1), 0, n));
 }
@@ -110,7 +116,7 @@ void ExclaMovementProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
 const juce::StringArray& ExclaMovementProcessor::presetNames() const
 {
     static const juce::StringArray n { "Default", "Slow Swirl", "Vintage Tremolo", "Wide Vibrato", "Rotary Speaker", "Chopper",
-                                       "Auto-Pan 8ths", "Seasick", "Underwater", "Ring Mod" };
+                                       "Auto-Pan 8ths", "Seasick", "Underwater", "Ring Mod", "Wide Auto-Pan", "Pan Tremolo" };
     return n;
 }
 
@@ -123,35 +129,48 @@ void ExclaMovementProcessor::presetValues (int index)
         setParam (fmOn, fm ? 1.0f : 0.0f); setParam (fmDepth, fmD); setParam (fmPhase, (float) fmP);
         setParam (rotOn, rot ? 1.0f : 0.0f); setParam (center, c); setParam (range, r);
     };
+    auto pan = [this] (bool onV, float depth, int ph)
+    {
+        setParam (panOn, onV ? 1.0f : 0.0f); setParam (panDepth, depth); setParam (panPhase, (float) ph);
+    };
     switch (index)
     {
         case 1: // Slow Swirl: everything gentle and slow
-            setParam (hz, 0.12f); mods (true, 25.0f, 2, true, 30.0f, 2, true, 0.0f, 180.0f);
+            setParam (hz, 0.12f); mods (true, 25.0f, 2, true, 30.0f, 2, true, 0.0f, 180.0f); pan (true, 40.0f, 1);
             break;
         case 2: // Vintage Tremolo: AM only, triangle
-            setParam (hz, 5.5f); setParam (wave, 1.0f); mods (true, 60.0f, 0, false, 0.0f, 2, false, 0.0f, 0.0f);
+            setParam (hz, 5.5f); setParam (wave, 1.0f); mods (true, 60.0f, 0, false, 0.0f, 2, false, 0.0f, 0.0f); pan (false, 0.0f, 0);
             break;
         case 3: // Wide Vibrato
-            setParam (hz, 5.0f); mods (false, 0.0f, 0, true, 35.0f, 0, true, 0.0f, 60.0f);
+            setParam (hz, 5.0f); mods (false, 0.0f, 0, true, 35.0f, 0, true, 0.0f, 60.0f); pan (true, 30.0f, 1);
             break;
         case 4: // Rotary Speaker: tremolo, vibrato and rotation together at a Leslie-like speed
-            setParam (hz, 6.5f); mods (true, 35.0f, 0, true, 20.0f, 1, true, 0.0f, 300.0f);
+            setParam (hz, 6.5f); mods (true, 35.0f, 0, true, 20.0f, 1, true, 0.0f, 300.0f); pan (true, 40.0f, 0);
             break;
         case 5: // Chopper: square tremolo in sixteenths
             setParam (MvIDs::sync, 1.0f); setParam (factor, 10.0f); setParam (wave, 4.0f); mods (true, 100.0f, 0, false, 0.0f, 2, false, 0.0f, 0.0f);
+            pan (false, 0.0f, 0);
             break;
-        case 6: // Auto-Pan 8ths
-            setParam (MvIDs::sync, 1.0f); setParam (factor, 7.0f); mods (false, 0.0f, 0, false, 0.0f, 2, true, 0.0f, 180.0f);
+        case 6: // Auto-Pan 8ths: hard left / right in eighth notes
+            setParam (MvIDs::sync, 1.0f); setParam (factor, 7.0f); mods (false, 0.0f, 0, false, 0.0f, 2, false, 0.0f, 90.0f);
+            pan (true, 100.0f, 0);
             break;
         case 7: // Seasick: slow, deep vibrato
-            setParam (hz, 0.6f); mods (false, 0.0f, 0, true, 100.0f, 2, true, 0.0f, 40.0f);
+            setParam (hz, 0.6f); mods (false, 0.0f, 0, true, 100.0f, 2, true, 0.0f, 40.0f); pan (true, 35.0f, 1);
             break;
         case 8: // Underwater: rotation behind the listener, slow vibrato
-            setParam (hz, 0.35f); mods (true, 20.0f, 2, true, 60.0f, 2, true, 180.0f, 120.0f);
+            setParam (hz, 0.35f); mods (true, 20.0f, 2, true, 60.0f, 2, true, 180.0f, 120.0f); pan (true, 40.0f, 2);
             break;
         case 9: // Ring Mod: AM at audio rate
             setParam (hz, 3.0f); setParam (factor, 17.0f); mods (true, 100.0f, 0, false, 0.0f, 2, false, 0.0f, 0.0f);
-            setParam (mix, 60.0f);
+            pan (false, 0.0f, 0); setParam (mix, 60.0f);
+            break;
+        case 10: // Wide Auto-Pan: a slow, smooth sweep from hard left to hard right
+            setParam (hz, 0.25f); mods (false, 0.0f, 0, false, 0.0f, 2, false, 0.0f, 90.0f); pan (true, 100.0f, 0);
+            break;
+        case 11: // Pan Tremolo: a quarter-note pan with a gentle tremolo on top
+            setParam (MvIDs::sync, 1.0f); setParam (factor, 4.0f); mods (true, 40.0f, 1, false, 0.0f, 2, false, 0.0f, 90.0f);
+            pan (true, 90.0f, 0);
             break;
         default: break; // Default: the parameter defaults
     }
