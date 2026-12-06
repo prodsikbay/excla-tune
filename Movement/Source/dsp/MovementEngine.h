@@ -1,4 +1,4 @@
-// EXCLA MOVEMENT engine: one LFO driving three linked modulators, in the spirit of the Waves MondoMod.
+// EXCLA MOVEMENT engine: one LFO driving four linked modulators, in the spirit of the Waves MondoMod.
 //
 // LFO:       sine, triangle, saw up, saw down or square, at HZ x the multiplier (0.01 Hz up to audio rate with x100),
 //            or locked to the host tempo (SYNC: the multiplier is cycles per beat, phase-locked to the song position).
@@ -9,6 +9,9 @@
 // ROTATION:  the sound moves around the listener: CENTER (-180..180 degrees, 0 = front) and RANGE (0..360 degrees of
 //            sweep). It is the LFO's reference (phase 0). Behind the listener (beyond +-90) the sound is a little quieter
 //            and darker.
+// PAN:       auto-pan, left to right and back: DEPTH 100 % swings hard left to hard right, 50 % half way. PHASE as for AM.
+//            It adds to the rotation's left / right position (an equal-power pan of the mid; a stereo source keeps its
+//            width in the middle and narrows as it reaches a side).
 // Output:    GAIN +-12 dB and MIX (dry / modulated).
 #pragma once
 
@@ -29,6 +32,7 @@ struct Settings
     bool amOn = true;  float amDepth = 50.0f; int amPhase = 3;   // phase index: 0, 90, 180, 270 degrees
     bool fmOn = true;  float fmDepth = 50.0f; int fmPhase = 2;
     bool rotOn = true; float center = 0.0f, range = 90.0f;
+    bool panOn = true; float panDepth = 70.0f; int panPhase = 0;
     float gainDb = 0.0f, mix = 100.0f;
     bool bypassed = false;
     // host transport (filled by the processor)
@@ -110,7 +114,8 @@ public:
         const float sweep = cur.fmOn ? (float) (sweep100 * std::clamp (cur.fmDepth, 0.0f, 100.0f) * 0.01f) : 0.0f;
         const float centreT = (float) (sweep100 + 0.0005 * sampleRate) + 2.0f;
         const float amD = cur.amOn ? std::clamp (cur.amDepth, 0.0f, 100.0f) * 0.01f : 0.0f;
-        const double amOff = 0.25 * cur.amPhase, fmOff = 0.25 * cur.fmPhase;
+        const double amOff = 0.25 * cur.amPhase, fmOff = 0.25 * cur.fmPhase, panOff = 0.25 * cur.panPhase;
+        const float panD = cur.panOn ? std::clamp (cur.panDepth, 0.0f, 100.0f) * 0.01f : 0.0f;
         const float gainT = dsp::dbToGain (cur.gainDb), mixT = std::clamp (cur.mix * 0.01f, 0.0f, 1.0f);
         if (first)
         {
@@ -120,7 +125,7 @@ public:
         }
         float* L = io[0];
         float* R = channels > 1 ? io[1] : nullptr;
-        float lastAngle = 0.0f, lastAm = 1.0f;
+        float lastAngle = 0.0f, lastAm = 1.0f, lastPos = 0.0f;
         for (int i = 0; i < n; ++i)
         {
             const float inL = L[i], inR = R != nullptr ? R[i] : inL;
@@ -132,21 +137,27 @@ public:
             }
             // modulators
             const float amU = waveAt (cur.wave, phase + amOff), fmU = waveAt (cur.wave, phase + fmOff), rotU = waveAt (cur.wave, phase);
+            const float panU = panD > 0.0f ? waveAt (cur.wave, phase + panOff) : 0.0f;
             phase += inc; phase -= std::floor (phase);
             const float am = amS.next (1.0f - amD * (1.0f - amU) * 0.5f);
             const float c = centreS.next (centreT);
             const float d = c + fmS.next (sweep * fmU);
-            float angle = 0.0f, pl = 1.0f, pr = 1.0f, side = 1.0f, rear = 0.0f;
-            if (cur.rotOn)
+            float angle = 0.0f, pl = 1.0f, pr = 1.0f, side = 1.0f, rear = 0.0f, pos = 0.0f;
+            if (cur.rotOn || panD > 0.0f)
             {
-                angle = cur.center + 0.5f * cur.range * rotU;
-                const float rad = angle * (float) dsp::kPi / 180.0f;
-                const float pos = std::sin (rad);
+                if (cur.rotOn)
+                {
+                    angle = cur.center + 0.5f * cur.range * rotU;
+                    const float rad = angle * (float) dsp::kPi / 180.0f;
+                    pos = std::sin (rad);
+                    rear = std::max (0.0f, -std::cos (rad));
+                }
+                // PAN adds its swing to the rotation's left / right position
+                pos = std::clamp (pos + panD * panU, -1.0f, 1.0f);
                 const float a = (pos + 1.0f) * 0.25f * (float) dsp::kPi;
                 pl = 1.41421356f * std::cos (a);
                 pr = 1.41421356f * std::sin (a);
                 side = 1.0f - std::abs (pos);
-                rear = std::max (0.0f, -std::cos (rad));
             }
             pl = panL.next (pl); pr = panR.next (pr); side = sideS.next (side); rear = rearS.next (rear);
 
@@ -169,16 +180,18 @@ public:
             const float mx = mixS.next (mixT), g = gainS.next (gainT);
             L[i] = g * (inL + mx * (oL - inL));
             if (R != nullptr) R[i] = g * (inR + mx * (oR - inR));
-            lastAngle = angle; lastAm = am;
+            lastAngle = angle; lastAm = am; lastPos = pos;
         }
         shownAngle = lastAngle;
         shownAm = lastAm;
+        shownPan = lastPos;
         shownPhase = (float) phase;
     }
 
     float rotationAngle() const noexcept { return shownAngle; }   // degrees, for the display
     float amGain() const noexcept { return shownAm; }
     float lfoPhase() const noexcept { return shownPhase; }
+    float panPosition() const noexcept { return shownPan; }       // -1 left .. +1 right, for the display
 
 private:
     Settings next, cur;
@@ -188,6 +201,6 @@ private:
     std::array<dsp::DelayLine, 2> delay;
     std::array<dsp::OnePole, 2> rearLp;
     dsp::Smooth amS, fmS, centreS, panL, panR, sideS, rearS, gainS, mixS;
-    float shownAngle = 0.0f, shownAm = 1.0f, shownPhase = 0.0f;
+    float shownAngle = 0.0f, shownAm = 1.0f, shownPhase = 0.0f, shownPan = 0.0f;
 };
 } // namespace excla::movement
