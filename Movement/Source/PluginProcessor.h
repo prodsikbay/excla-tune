@@ -19,6 +19,9 @@ namespace MvIDs
     inline constexpr const char* rotOn   = "roton";
     inline constexpr const char* center  = "center";
     inline constexpr const char* range   = "range";
+    inline constexpr const char* panOn    = "panon";
+    inline constexpr const char* panDepth = "pandepth";
+    inline constexpr const char* panPhase = "panphase";  // 0 / 90 / 180 / 270
     inline constexpr const char* gain    = "gain";
     inline constexpr const char* mix     = "mix";
     inline constexpr const char* power   = "bypass";
@@ -38,6 +41,7 @@ public:
 
     std::array<std::atomic<float>, 2> outPeak { 0.0f, 0.0f };
     std::atomic<float> rotationAngle { 0.0f };   // degrees, for the display
+    std::atomic<float> panPosition { 0.0f };     // -1 left .. +1 right, for the display
     std::atomic<double> hostBpm { 120.0 };
 
 protected:
@@ -49,7 +53,7 @@ private:
 
     excla::movement::Engine engine;
     std::atomic<float> *pSync, *pHz, *pFactor, *pWave, *pAmOn, *pAmDepth, *pAmPhase, *pFmOn, *pFmDepth, *pFmPhase, *pRotOn, *pCenter,
-                       *pRange, *pGain, *pMix;
+                       *pRange, *pPanOn, *pPanDepth, *pPanPhase, *pGain, *pMix;
     int preparedChannels = 0;
     bool preparedStereoIn = true;
 
