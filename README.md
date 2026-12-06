@@ -32,15 +32,19 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 
 ## EXCLA ESSER
 - Sidechain: high-pass above, or band-pass around, the **Frequency** (1-16 kHz, default 5506 Hz), 12 or 24 dB/oct.
-- Linked energy detector and a hard-knee gain computer: above **Threshold** the esses are turned down by how far they
-  go over it, up to **Atten** (0-40 dB). 0.4 ms attack, 45 ms release, zero latency.
-- **Split**: a Linkwitz-Riley crossover half an octave below the frequency; only the high band is turned down, and with
-  no attenuation the bands sum flat. **Broadband**: the whole signal is turned down.
+- Acts only on esses that are both loud and harsh. Two tests have to pass at once: the sidechain level is over
+  **Threshold** (2 dB soft knee), and the ess band stands out from the whole voice (its share of the full-band energy
+  rises past about -14 to -6 dB with the high-pass, -17 to -9 dB with the band-pass). Bright vowels, breaths and the
+  air of a voice never pass the second test, so they are left alone. Up to **Atten** (0-40 dB); 0.4 ms attack, 25 ms
+  release, zero latency.
+- **Split**: only the ess band is dipped, and only while the ess sounds (a band cut around the frequency that opens by
+  the gain reduction). With nothing to cut, the output is bit-exact to the input. **Broadband**: the whole signal is
+  turned down during the ess.
 - **Monitor S-Chain** to hear the sidechain, **Output** gain, bypass with a 10 ms crossfade.
 - Presets: Default, Male Ess, Male Shh, Female Ess, Female Shh, Gentle, Aggressive, Broadband Smooth.
-- Measured (tools/esser_render.cpp on a synthetic sung-vocal reel): untouched vowels change by 0.02 dB, a loud "s"
-  10 dB over threshold comes down 9-10 dB with Atten at 12, quiet esses below threshold are left alone, and the gain
-  changes add nothing audible below 1 kHz (-77 dB).
+- Measured (tools/esser_check.cpp on a synthetic sung phrase): vowels, including bright ones, get under 0.5 dB
+  (the previous version cut bright vowels by 6.8-7.6 dB); loud "s" and "sh" come down more than 6 dB; a quiet "s" at
+  -52 dBFS is untouched. Split cut during a loud ess: 200 Hz -0.0, 1 kHz -0.1, 3 kHz -1.1, 7.4 kHz -10.6, 16 kHz -0.7 dB.
 
 ## EXCLA 2A
 - The LA-2A's controls: **Peak Reduction** (how much it compresses; 30-50 is the usual range), **Gain** (make-up, 32.28 = unity,
@@ -166,8 +170,10 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
   Lo-Fi Radio, Snare Crack.
 
 ## EXCLA MOVEMENT
-- One LFO drives three modulators: AM (tremolo), FM (vibrato, a modulated delay) and ROTATION (the sound circles the
-  listener: CENTER sets where it sits, 0 front, +90 right, -90 left, 180 behind; RANGE how far it sweeps, 0-360). PHASE
+- One LFO drives four modulators: AM (tremolo), FM (vibrato, a modulated delay), ROTATION (the sound circles the
+  listener: CENTER sets where it sits, 0 front, +90 right, -90 left, 180 behind; RANGE how far it sweeps, 0-360) and
+  PAN (auto-pan: DEPTH 0-100 swings the sound left and right, 100 reaches hard left and hard right at constant power;
+  its own PHASE, 0/90/180/270, offsets it from the LFO; ON/OFF switch; a live strip shows where the sound sits). PHASE
   sets where AM and FM peak relative to the rotation. GAIN +-12 dB and MIX (dry to modulated) on the output.
 - TEMPO: MANUAL runs at HZ x the multiplier (x0.25 to x100, which takes the LFO to audio rate for ring-mod tones); BPM
   shows that rate in beats per minute and can be typed. SYNC locks to the host transport: the multiplier is cycles per
@@ -176,11 +182,12 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
 - WAVEFORM: sine, triangle, saw up, saw down or square (with softened edges, so a square tremolo does not click).
 - Measured with tools/movement_render.cpp: AM 50 % swings the level 0.5-1.0, 100 % reaches silence; FM 100 % is a
   semitone each way at 5 Hz (940.7-1059.3 Hz for 1 kHz); rotation +-90 is hard left / right at constant power, behind is
-  centred and darker; SYNC lands on the expected phase; bypass is exact; no latency. Under 1% of one core at 96 kHz stereo.
+  centred and darker; PAN 100 reaches hard left and right, 50 half way, 0 is unity; SYNC lands on the expected phase;
+  bypass is exact; no latency. Under 1% of one core at 96 kHz stereo.
 - RANGE is skewed so 90 sits at the top of its knob (as the design shows), giving finer control over 0-180.
 - The chain button between CENTER and RANGE switches the rotation on and off.
 - Presets: Default, Slow Swirl, Vintage Tremolo, Wide Vibrato, Rotary Speaker, Chopper, Auto-Pan 8ths, Seasick,
-  Underwater, Ring Mod.
+  Underwater, Ring Mod, Wide Auto-Pan, Pan Tremolo.
 
 ## EXCLA TAPE
 - Record: INPUT -> pre-emphasis -> tape saturation (4x oversampled) -> de-emphasis. Playback: wow and flutter, the
@@ -367,12 +374,13 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
   Clean 2x.
 
 ## EXCLA AIR
-- Two bands are added in parallel to the untouched signal. MID AIR (0-100) adds a wide presence band around 4.8 kHz (a
-  bell, up to +6 dB); HIGH AIR (0-100) adds the difference between a +8.3 dB high shelf at 10 kHz and the input, so any
-  share of it is still a smooth shelf (up to +8 dB at 16 kHz). Nothing is ever cut.
-- Dynamic: each added band runs through a 3:1 soft-knee compressor with a low threshold (-38 / -42 dBFS band level), so
-  quiet detail gets the full lift and loud, bright parts (sibilance, cymbals) get much less. One detector per band for
-  both channels, so the image stays put.
+- Two bands are added in parallel to the untouched signal. MID AIR (0-100) adds a wide presence band around 5 kHz (a
+  bell, up to +10 dB); HIGH AIR (0-100) adds the difference between a +12 dB high shelf at 9 kHz and the input, so any
+  share of it is still a smooth shelf (up to +12 dB at 16 kHz). Both knobs brighten a full mix straight away; nothing
+  is ever cut.
+- Dynamic: each added band runs through a 3:1 soft-knee compressor whose threshold sits above normal mix levels
+  (-14 / -18 dBFS band level), so a mix gets the lift and only very loud, bright peaks (sibilance, cymbals) are held
+  back. One detector per band for both channels, so the image stays put.
 - Harmonic: the band under each one (2.4 kHz for MID, 4 to 10 kHz for HIGH) is squared and normalised by its own peak
   (a pure second harmonic that follows the level and can never spike), and the octave above is added with the band. The
   squarer's input is band-limited under a quarter of the sample rate, so the harmonics stay under Nyquist.
@@ -380,11 +388,11 @@ Inter for all labels and values, the same colours, knobs, buttons and readouts.
   is a true bypass after a 20 ms crossfade. No latency.
 - AIR meter: the output level in dBFS on an arc (-Inf, -96, -48, -24, -12, -6, -3, +): RMS (300 ms) lights the arc and
   rides it as a ball, the peak is a bright line, the end turns red over 0 dBFS.
-- Measured with tools/air_render.cpp: bit-exact at 0 / 0; at -50 dBFS MID AIR 100 gives +6.0 dB at 5 kHz, +1.1 dB at
-  1 kHz, 0.0 at 100 Hz; HIGH AIR 100 gives +8.0 dB at 16 kHz, +6.1 at 12 kHz, +0.35 at 5 kHz, 0.0 at 1 kHz; at -10 dBFS
-  the lifts fall to about +1 dB; second harmonics at -17 dB (MID) and -15 dB (HIGH) against the tone; a 14 kHz tone at
-  44.1 kHz folds nothing above -75 dB; a full-scale click out of silence stays at 1.36; random automation at 44.1 to
-  192 kHz stays finite; about 0.9 % of one core.
+- Measured with tools/air_render.cpp: bit-exact at 0 / 0; MID AIR 100 gives about +10 dB at 5 kHz and under 3 dB at
+  1 kHz; HIGH AIR 100 gives about +12 dB at 16 kHz, over 7 dB at 12 kHz and under 3 dB at 5 kHz. On pink noise at
+  -14 dBFS (a mix level) the 5 kHz / 12 kHz lift is +3.5 / +3.8 dB at 35, +4.8 / +5.2 dB at 50 and +8.2 / +8.6 dB at
+  100 (the previous version gave +0.3 to +1.1 dB). Second harmonics at -17.8 dB (MID) and -12.8 dB (HIGH); a 14 kHz
+  tone at 44.1 kHz folds nothing above -65 dB; random automation at 44.1 to 192 kHz stays finite.
 - Presets: Default, Vocal Air, Vocal Presence, Rap Vocal, Bright Mix, Master Sheen, Drum Snap, Acoustic, Pads and Keys,
   Max Air.
 
