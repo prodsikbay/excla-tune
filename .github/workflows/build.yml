@@ -282,14 +282,18 @@ jobs:
 
       - name: Package
         run: |
-          cp docs/INSTALL.md "dist/EXCLA AUDIO/"
           ls "dist/EXCLA AUDIO"
+          # the customer download: every plugin plus "How to Install (Windows).pdf"
+          bash tools/package-windows.sh "dist/EXCLA AUDIO" dist/EXCLA-Audio-Plugin-Series-Windows.zip
+          cp docs/INSTALL.md "dist/EXCLA AUDIO/"
           cd dist && zip -qr EXCLA-AUDIO-windows.zip "EXCLA AUDIO"
 
       - uses: actions/upload-artifact@v4
         with:
           name: EXCLA-AUDIO-windows
-          path: dist/EXCLA-AUDIO-windows.zip
+          path: |
+            dist/EXCLA-AUDIO-windows.zip
+            dist/EXCLA-Audio-Plugin-Series-Windows.zip
 
   release:
     name: Publish release (tags only)
@@ -308,3 +312,4 @@ jobs:
           files: |
             artifacts/EXCLA-AUDIO-mac/EXCLA-AUDIO-mac.zip
             artifacts/EXCLA-AUDIO-windows/EXCLA-AUDIO-windows.zip
+            artifacts/EXCLA-AUDIO-windows/EXCLA-Audio-Plugin-Series-Windows.zip
