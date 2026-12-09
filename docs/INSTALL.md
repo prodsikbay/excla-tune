@@ -9,13 +9,29 @@ they arrive.
 
 ## Mac (Logic Pro, FL Studio, Ableton Live, GarageBand, Studio One, Reaper and others)
 
+### Easiest: one line in Terminal (no security warnings)
+1. Open **Terminal** (press Cmd + Space, type Terminal, press Return).
+2. Paste this line and press Return:
+
+   ```
+   curl -fsSL https://raw.githubusercontent.com/prodsikbay/excla-tune/main/install-mac.sh | bash
+   ```
+
+3. When it asks, type the password you use to log in to your Mac (nothing shows while you type) and press Return.
+   It downloads the latest EXCLA AUDIO release, installs every plugin and tells you when it's done.
+
+Run the same line again any time to update to the newest release.
+
+### Or: the installer
 1. Double-click **EXCLA AUDIO Plugins.pkg** and follow the installer.
    - Test builds are not yet signed by Apple. If macOS says it can't check the installer,
      open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**, then run it again.
    - Signed builds (once the Apple Developer account is set up) install with no warning.
-2. The installer puts the plugins in the standard folders:
+2. Either way, the plugins go in the standard folders:
    - Audio Units: `/Library/Audio/Plug-Ins/Components/` (Logic Pro, GarageBand)
    - VST3: `/Library/Audio/Plug-Ins/VST3/` (FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig)
+3. Don't drag plugins out of a downloaded zip into those folders yourself: macOS flags anything a web browser
+   downloaded, and Logic won't load a flagged plugin until it is signed by Apple. Use one of the two ways above.
 
 ### Logic Pro
 - Restart Logic. It checks new plugins on launch.
