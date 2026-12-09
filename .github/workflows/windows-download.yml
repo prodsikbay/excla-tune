@@ -1,0 +1,46 @@
+name: Windows download (all plugins + install guide)
+
+# Builds EXCLA-Audio-Plugin-Series-Windows.zip (every VST3 plugin plus "How to Install (Windows).pdf") from a published
+# release's Windows build and attaches it to that release. build.yml makes it for every new release; run this by hand to
+# add it to a release that came out before it existed.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (leave empty for the latest release)
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the release's Windows build
+        run: |
+          tag="$INPUT_TAG"
+          [ -n "$tag" ] || tag=$(gh release view --json tagName -q .tagName)
+          echo "Release: $tag"
+          echo "REL_TAG=$tag" >> "$GITHUB_ENV"
+          gh release download "$tag" -p EXCLA-AUDIO-windows.zip -D in
+          unzip -q in/EXCLA-AUDIO-windows.zip -d in
+
+      - name: Package
+        run: bash tools/package-windows.sh "in/EXCLA AUDIO" EXCLA-Audio-Plugin-Series-Windows.zip
+
+      - name: Check the package
+        run: |
+          n=$(unzip -l EXCLA-Audio-Plugin-Series-Windows.zip | grep -c 'VST3 Plugins/[^/]*\.vst3/$')
+          echo "plugins: $n"
+          [ "$n" -ge 23 ]
+          unzip -l EXCLA-Audio-Plugin-Series-Windows.zip | grep -q 'How to Install (Windows).pdf'
+
+      - name: Attach to the release
+        run: gh release upload "$REL_TAG" EXCLA-Audio-Plugin-Series-Windows.zip --clobber
