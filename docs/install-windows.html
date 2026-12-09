@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EXCLA Audio Music Plugin Series - How to Install (Windows)</title>
+<!-- Printed to "How to Install (Windows).pdf" by tools/package-windows.sh. Fonts come from fonts/ next to this file. -->
+<style>
+@font-face { font-family: "Archivo Expanded"; font-weight: 900; font-style: italic; src: url("fonts/ArchivoExpanded-BlackItalic.ttf"); }
+@font-face { font-family: "Archivo Expanded"; font-weight: 600; font-style: normal; src: url("fonts/ArchivoExpanded-SemiBold.ttf"); }
+@font-face { font-family: "Inter"; font-weight: 400; src: url("fonts/Inter-Regular.ttf"); }
+@font-face { font-family: "Inter"; font-weight: 500; src: url("fonts/Inter-Medium.ttf"); }
+@font-face { font-family: "Inter"; font-weight: 600; src: url("fonts/Inter-SemiBold.ttf"); }
+@font-face { font-family: "Inter"; font-weight: 700; src: url("fonts/Inter-Bold.ttf"); }
+@font-face { font-family: "Inter"; font-weight: 800; src: url("fonts/Inter-ExtraBold.ttf"); }
+
+@page { size: A4; margin: 0; }
+:root {
+  --ink: #16181b; --soft: #3a3e44; --muted: #6a7078; --line: #d3d7dc;
+  --lime: #b4ec00; --lime-hi: #d4ff4a; --lime-text: #1a2400;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Inter", "Segoe UI", Arial, sans-serif; color: var(--ink); font-size: 11.5pt; line-height: 1.45;
+       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 16mm 17mm 14mm; position: relative; overflow: hidden;
+        background: linear-gradient(180deg, #ffffff 0%, #f3f4f6 100%); page-break-after: always; }
+.page:last-child { page-break-after: auto; }
+.page::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5mm;
+               background: linear-gradient(90deg, var(--lime-hi), var(--lime)); }
+
+/* the EXCLA AUDIO / NAME lockup, as in the plugins */
+.lockup { display: flex; align-items: center; gap: 5mm; }
+.logo { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; }
+.logo .excla { font-family: "Archivo Expanded"; font-weight: 900; font-style: italic; font-size: 21pt; letter-spacing: -0.3pt; }
+.logo .audio { font-family: "Archivo Expanded"; font-weight: 600; font-size: 6.4pt; letter-spacing: 3.3pt; margin-top: 1.2mm; margin-right: -3.3pt; }
+.slash { width: 2.2mm; height: 11mm; background: var(--lime); transform: skewX(-29deg); border-radius: 0.4mm; }
+.lockup .name { font-family: "Archivo Expanded"; font-weight: 900; font-style: italic; font-size: 21pt; letter-spacing: -0.3pt; }
+
+h1 { font-family: "Archivo Expanded"; font-weight: 900; font-style: italic; font-size: 28pt; line-height: 1.05;
+     letter-spacing: -0.6pt; margin: 9mm 0 2mm; }
+.sub { font-size: 13pt; color: var(--soft); margin: 0 0 6mm; }
+.keys { white-space: nowrap; }
+.sub b { color: var(--ink); }
+h2 { font-family: "Archivo Expanded"; font-weight: 900; font-style: italic; font-size: 14pt; margin: 0 0 3mm; letter-spacing: -0.2pt; }
+
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-bottom: 6mm; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 4mm; padding: 4mm 5mm;
+        box-shadow: 0 1.5mm 4mm rgba(0,0,0,0.06); }
+.card .k { font-size: 8pt; font-weight: 700; letter-spacing: 1.2pt; text-transform: uppercase; color: var(--muted); margin-bottom: 1.2mm; }
+.card .v { font-size: 11pt; font-weight: 500; }
+
+.steps { display: flex; flex-direction: column; gap: 3mm; }
+.step { display: grid; grid-template-columns: 11mm 1fr; gap: 4mm; align-items: start; background: #fff;
+        border: 1px solid var(--line); border-radius: 4mm; padding: 4mm 5mm; box-shadow: 0 1.5mm 4mm rgba(0,0,0,0.06); }
+.num { width: 11mm; height: 11mm; border-radius: 50%; background: linear-gradient(180deg, var(--lime-hi), var(--lime));
+       color: var(--lime-text); font-family: "Archivo Expanded"; font-weight: 900; font-style: italic; font-size: 14pt;
+       display: flex; align-items: center; justify-content: center; box-shadow: 0 1mm 2.5mm rgba(150,200,0,0.45); }
+.step h3 { margin: 0.6mm 0 1.2mm; font-size: 12.5pt; font-weight: 800; }
+.step p { margin: 0; color: var(--soft); }
+.step p + p { margin-top: 1.6mm; }
+kbd { font-family: "Inter"; font-weight: 700; font-size: 9.5pt; background: #f1f3f5; border: 1px solid #c9ced4;
+      border-bottom-width: 2px; border-radius: 1.4mm; padding: 0.2mm 1.6mm; color: var(--ink); white-space: nowrap; }
+.path { font-family: "Consolas", "Courier New", monospace; font-weight: 700; font-size: 10.5pt; background: var(--ink); color: var(--lime-hi);
+        border-radius: 1.6mm; padding: 0.5mm 2mm; white-space: nowrap; }
+.menu { font-weight: 700; color: var(--ink); }
+.note { font-size: 10pt; color: var(--muted); }
+
+.plugins { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; margin-top: 1mm; }
+.plugin { display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; padding: 1.55mm 0;
+          border-bottom: 1px solid var(--line); font-size: 10pt; }
+.plugin b { font-weight: 800; white-space: nowrap; }
+.plugin span { color: var(--muted); text-align: right; }
+.section { margin-top: 7mm; }
+.trouble { display: flex; flex-direction: column; gap: 2.4mm; }
+.trouble div { font-size: 10.5pt; color: var(--soft); }
+.trouble b { color: var(--ink); }
+.mac { margin-top: 7mm; display: flex; align-items: center; gap: 4mm; background: var(--ink); color: #fff;
+       border-radius: 4mm; padding: 4.5mm 6mm; }
+.mac .tag { background: var(--lime); color: var(--lime-text); font-weight: 800; font-size: 8.5pt; letter-spacing: 1.2pt;
+            text-transform: uppercase; border-radius: 10mm; padding: 1mm 3mm; white-space: nowrap; }
+.foot { position: absolute; left: 17mm; right: 17mm; bottom: 9mm; display: flex; justify-content: space-between;
+        font-size: 8.5pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div class="lockup">
+    <div class="logo"><span class="excla">EXCLA</span><span class="audio">AUDIO</span></div>
+    <div class="slash"></div>
+    <div class="name">INSTALL GUIDE</div>
+  </div>
+
+  <h1>How to install the EXCLA&nbsp;Audio Music Plugin Series</h1>
+  <p class="sub"><b>Windows</b> &middot; 23 plugins &middot; VST3, 64-bit &middot; about 5 minutes</p>
+
+  <div class="facts">
+    <div class="card"><div class="k">You need</div><div class="v">Windows 10 or 11 (64-bit)</div></div>
+    <div class="card"><div class="k">Works in</div><div class="v">FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig and any DAW that loads VST3</div></div>
+  </div>
+
+  <div class="steps">
+    <div class="step"><div class="num">1</div><div>
+      <h3>Unzip the download</h3>
+      <p>Right-click the zip you downloaded and choose <span class="menu">Extract All</span>, then <span class="menu">Extract</span>.</p>
+    </div></div>
+
+    <div class="step"><div class="num">2</div><div>
+      <h3>Copy the plugins</h3>
+      <p>Open the extracted <span class="menu">EXCLA Audio Music Plugin Series</span> folder, then the <span class="menu">VST3 Plugins</span> folder.
+         Press <span class="keys"><kbd>Ctrl</kbd> + <kbd>A</kbd></span> to select all 23 plugins, then <span class="keys"><kbd>Ctrl</kbd> + <kbd>C</kbd></span> to copy them.</p>
+    </div></div>
+
+    <div class="step"><div class="num">3</div><div>
+      <h3>Paste them into your VST3 folder</h3>
+      <p>In File Explorer, click the address bar, type <span class="path">C:\Program Files\Common Files\VST3</span> and press <kbd>Enter</kbd>.
+         Then press <span class="keys"><kbd>Ctrl</kbd> + <kbd>V</kbd></span>. If Windows asks for administrator permission, click <span class="menu">Continue</span>.</p>
+      <p class="note">No VST3 folder? Go to C:\Program Files\Common Files, make a new folder called VST3, then paste into it.</p>
+    </div></div>
+
+    <div class="step"><div class="num">4</div><div>
+      <h3>Rescan in your DAW</h3>
+      <p><b>FL Studio:</b> <span class="menu">Options &rarr; Manage plugins &rarr; Find installed plugins</span>.<br>
+         <b>Ableton Live:</b> <span class="menu">Settings &rarr; Plug-Ins</span>, turn on <span class="menu">Use VST3 Plug-In System Folders</span>, then <span class="menu">Rescan</span>.<br>
+         <b>Other DAWs:</b> rescan in the plug-in manager, or just restart the DAW.</p>
+      <p>The plugins are listed under the maker <span class="menu">EXCLA AUDIO</span>. Done!</p>
+    </div></div>
+  </div>
+
+  <div class="foot"><span>EXCLA AUDIO &middot; Music Plugin Series</span><span>Page 1 of 2</span></div>
+</section>
+
+<section class="page">
+  <div class="lockup">
+    <div class="logo"><span class="excla">EXCLA</span><span class="audio">AUDIO</span></div>
+    <div class="slash"></div>
+    <div class="name">WHAT'S INSIDE</div>
+  </div>
+
+  <div class="section">
+    <h2>The 23 plugins</h2>
+    <div class="plugins">
+      <div class="plugin"><b>EXCLA TUNE</b><span>Real-time pitch correction</span></div>
+      <div class="plugin"><b>EXCLA ESSER</b><span>De-esser</span></div>
+      <div class="plugin"><b>EXCLA 2A</b><span>Opto compressor</span></div>
+      <div class="plugin"><b>EXCLA 76</b><span>FET compressor</span></div>
+      <div class="plugin"><b>EXCLA MB</b><span>Six-band dynamics</span></div>
+      <div class="plugin"><b>EXCLA EXCITER</b><span>Vintage aural exciter</span></div>
+      <div class="plugin"><b>EXCLA EQP1A</b><span>Program equalizer</span></div>
+      <div class="plugin"><b>EXCLA CHANNEL</b><span>Console channel strip</span></div>
+      <div class="plugin"><b>EXCLA DOUBLER</b><span>Vocal doubler</span></div>
+      <div class="plugin"><b>EXCLA SATURATOR</b><span>Console saturation</span></div>
+      <div class="plugin"><b>EXCLA MOVEMENT</b><span>Tremolo, vibrato, auto-pan</span></div>
+      <div class="plugin"><b>EXCLA TAPE</b><span>Tape machine</span></div>
+      <div class="plugin"><b>EXCLA PLATES</b><span>Plate reverb</span></div>
+      <div class="plugin"><b>EXCLA NICE VOX</b><span>Vocal smoother</span></div>
+      <div class="plugin"><b>EXCLA DELAY</b><span>Tempo-synced delay</span></div>
+      <div class="plugin"><b>EXCLA FLANGER</b><span>Tape flanger</span></div>
+      <div class="plugin"><b>EXCLA NS1</b><span>Noise suppressor</span></div>
+      <div class="plugin"><b>EXCLA MV2</b><span>Low / high level compressor</span></div>
+      <div class="plugin"><b>EXCLA VOCAL RIDER</b><span>Automatic vocal level rider</span></div>
+      <div class="plugin"><b>EXCLA EQ</b><span>Parametric equalizer</span></div>
+      <div class="plugin"><b>EXCLA LIMITER</b><span>True peak limiter</span></div>
+      <div class="plugin"><b>EXCLA AIR</b><span>Presence and air enhancer</span></div>
+      <div class="plugin"><b>EXCLA VERB</b><span>Vintage reverb</span></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Updating</h2>
+    <p class="note" style="font-size:10.5pt;color:var(--soft);margin:0">Download the new version and do steps 1 to 4 again. When Windows says the files already exist, choose
+      <span class="menu">Replace the files in the destination</span>.</p>
+  </div>
+
+  <div class="section">
+    <h2>If something doesn't show up</h2>
+    <div class="trouble">
+      <div><b>A plugin is missing in the DAW.</b> Each plugin is a folder ending in .vst3. Make sure all 23 sit straight inside
+        C:\Program Files\Common Files\VST3 (not inside another folder), then rescan.</div>
+      <div><b>Windows won't let you paste.</b> Click Continue on the administrator prompt. You need to be signed in to an
+        administrator account on the PC.</div>
+      <div><b>Your DAW can't see any of them.</b> The plugins are 64-bit VST3. Use the 64-bit version of your DAW (every current DAW is)
+        and check VST3 is turned on in its plug-in settings.</div>
+      <div><b>Pro Tools.</b> Pro Tools only loads AAX plugins, so these won't show up there.</div>
+    </div>
+  </div>
+
+  <div class="mac"><span class="tag">Mac</span><span>Mac download coming soon.</span></div>
+
+  <div class="foot"><span>EXCLA AUDIO &middot; Music Plugin Series</span><span>Page 2 of 2</span></div>
+</section>
+
+</body>
+</html>
