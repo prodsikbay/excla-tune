@@ -1,0 +1,41 @@
+name: Test Mac one-line installer
+
+# Runs install-mac.sh exactly the way a user does (curl from GitHub into bash) on a clean Apple Silicon Mac and checks
+# that every plugin lands, carries no quarantine flag and is seen by macOS's Audio Unit validator (the check Logic runs).
+on:
+  workflow_dispatch:
+
+jobs:
+  install:
+    runs-on: macos-15
+    steps:
+      - name: Install with the one-line command
+        run: curl -fsSL https://raw.githubusercontent.com/prodsikbay/excla-tune/main/install-mac.sh | bash
+
+      - name: Check the installed plugins
+        run: |
+          AU=/Library/Audio/Plug-Ins/Components; V3=/Library/Audio/Plug-Ins/VST3
+          na=$(ls -d "$AU"/EXCLA*.component | wc -l | tr -d ' '); nv=$(ls -d "$V3"/EXCLA*.vst3 | wc -l | tr -d ' ')
+          echo "Audio Units: $na  VST3: $nv"
+          [ "$na" -ge 23 ] && [ "$nv" -ge 23 ]
+          if xattr -lr "$AU"/EXCLA*.component "$V3"/EXCLA*.vst3 | grep -q com.apple.quarantine; then
+            echo "::error::a plugin still carries the quarantine flag"; exit 1
+          fi
+          for b in "$AU"/EXCLA*.component "$V3"/EXCLA*.vst3; do codesign --verify --deep --strict "$b"; done
+          echo "signatures intact"
+
+      - name: Validate every Audio Unit (auval, the check Logic runs)
+        run: |
+          sleep 3
+          fails=0
+          for c in /Library/Audio/Plug-Ins/Components/EXCLA*.component; do
+            p="$c/Contents/Info.plist"
+            type=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:type" "$p")
+            sub=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:subtype" "$p")
+            if auval -v "$type" "$sub" Excl > auval.txt 2>&1 && grep -q "AU VALIDATION SUCCEEDED" auval.txt; then
+              echo "PASS  $(basename "$c")"
+            else
+              echo "FAIL  $(basename "$c")"; tail -20 auval.txt; fails=$((fails + 1))
+            fi
+          done
+          echo "$fails failed"; [ "$fails" -eq 0 ]
