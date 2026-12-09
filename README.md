@@ -465,6 +465,13 @@ cmake --build build --config Release --target ExclaTune_AU ExclaTune_VST3 ExclaE
 GitHub Actions (`.github/workflows/build.yml`) builds Mac and Windows on every push, runs `auval` (the same check Logic
 uses), the host stress test and pluginval, and uploads installers. Tag a commit `v1.0.0` to publish a release.
 
+### Mac install without an Apple Developer account
+`install-mac.sh` installs the latest release from Terminal in one line (see docs/INSTALL.md). curl downloads are not
+quarantined, so the unsigned (ad-hoc signed) plugins load in Logic with no Gatekeeper prompt. The unsigned .pkg also
+works after one **Open Anyway** in Privacy & Security. Loose plugin bundles downloaded in a browser do not: macOS
+quarantines them and "Open Anyway" does not apply to plugins. `.github/workflows/test-mac-installer.yml` runs the
+one-liner on a clean Apple Silicon Mac and validates every Audio Unit.
+
 ### Signed Mac installer
 Add these repository secrets and the workflow signs and notarises automatically:
 `MACOS_CERT_P12` (base64 Developer ID Application .p12), `MACOS_INSTALLER_CERT_P12` (base64 Developer ID Installer .p12),
